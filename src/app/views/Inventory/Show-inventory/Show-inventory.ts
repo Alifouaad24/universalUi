@@ -1,3 +1,4 @@
+import { BioRequiredFields, getBioRequiredFields } from '../../settings/bio-settings';
 import { ChangeDetectorRef, Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink, RouterOutlet } from '@angular/router';
@@ -143,7 +144,17 @@ export class ShowInventoryComponent implements OnInit {
     this.currentBusiness = JSON.parse(localStorage.getItem('currentBusiness') || 'null');
     console.log('Current MY Business:', this.currentBusiness);
     this.currentBusinessName = this.currentBusiness?.business_name ?? 'Business';
-    this.getInventory()
+    this.route.queryParamMap.subscribe((params) => {
+      const filter = params.get('filtter');
+      if(filter == 'Unprocessed'){
+        this.getUnderProccessInventory()
+        this.selectedDutyFilter = filter
+      }else{
+        this.getInventory()
+      }
+
+    });
+    
     this.getCategories()
     this.getSizes()
     this.getPlatforms()
@@ -584,7 +595,8 @@ export class ShowInventoryComponent implements OnInit {
         break;
 
       case 'Completed':
-        this.inventory = all.filter(inv => inv.item?.itemDescription?.trim() && inv.item?.itemDetails?.trim() && inv.item?.basePrice != null && inv.itemCondition?.itemConditionId != null && inv.item?.carBrandId != null);
+        // مكتمل = زر الـ BIO أخضر (نفس شروط الإعدادات)
+        this.inventory = all.filter(inv => this.missingFields(inv).length === 0);
         break;
 
       default: // All
@@ -630,14 +642,22 @@ export class ShowInventoryComponent implements OnInit {
   descriptionToEdit: string = '';
   currentItemId?: number
 
+  // الحقول الإجبارية حسب صفحة الإعدادات (size / brand / platform / category / condition)
+  bioRequired: BioRequiredFields = getBioRequiredFields();
+
   missingFields(type: any): string[] {
+    const req = this.bioRequired;
     const m: string[] = [];
-    if (!type.item?.categoryId) m.push('Category');
+    // دائمًا إجبارية
     if (!type.item?.itemDescription?.trim()) m.push('Title');
     if (!type.item?.itemDetails?.trim() || type.item?.itemDetails?.trim() === ';') m.push('Description');
     if (type.item?.basePrice == null) m.push('Item Price');
-    if (type.itemCondition?.itemConditionId == null) m.push('Condition');
-    if (type.item?.carBrandId == null) m.push('Brand');
+    // إجبارية فقط إذا كانت مفعّلة بالإعدادات
+    if (req.category && !type.item?.categoryId) m.push('Category');
+    if (req.itemCondition && type.itemCondition?.itemConditionId == null && type.itemConditionId == null) m.push('Condition');
+    if (req.brand && type.item?.carBrandId == null) m.push('Brand');
+    if (req.size && type.size_id == null) m.push('Size');
+    if (req.platform && type.item?.platformId == null) m.push('Platform');
     return m;
   }
 

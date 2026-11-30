@@ -1,0 +1,37 @@
+<div class="m-2 p-2">
+  <button class="btn btn-primary" routerLink="./add-size">
+    Add
+  </button>
+</div>
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span>Sizes</span>
+    <input type="text" class="form-control form-control-sm w-auto" placeholder="Search..."
+      [(ngModel)]="searchTerm" />
+  </div>
+  <div class="card-body">
+    <div *ngIf="isLoading" class="d-flex justify-content-center align-items-center" style="height: 150px;">
+      <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Loading...</span>
+      </div>
+    </div>
+    <div *ngIf="!isLoading && message" class="alert alert-danger">{{ message }}</div>
+    <div *ngIf="!isLoading && !message && Sizes.length === 0" class="text-muted">No sizes yet</div>
+    <table *ngIf="!isLoading && filteredSizes.length > 0" class="table table-hover">
+      <thead class="table-light">
+        <tr>
+          <th>#</th>
+          <th>Size</th>
+          <th>Category</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let size of filteredSizes; index as i">
+          <td>{{ i + 1 }}</td>
+          <td>{{ size.description }}</td>
+          <td>{{ getCategoryName(size.category_id) }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

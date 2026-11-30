@@ -160,7 +160,7 @@ export class WidgetsBrandComponent
         },
 
         labels: [...this.labels],
-        router: '/Home/album',
+        router: '/Home/inventory',
         queryParams: {
           filtter: 'Unprocessed'
         },
@@ -193,7 +193,7 @@ export class WidgetsBrandComponent
 
         values: [
           {
-            title: 'Un Screaped',
+            title: 'Soon',
             value: this.CountUnnScrapedItems
           }
         ],
@@ -202,10 +202,10 @@ export class WidgetsBrandComponent
           '--cui-card-cap-bg': '#00aced'
         },
 
-        router: '/Home/inventory',
+        router: '',
 
         queryParams: {
-          filtter: 'needScrape'
+          filtter: ''
         },
 
         data: {
@@ -245,10 +245,10 @@ export class WidgetsBrandComponent
           '--cui-card-cap-bg': '#4875b4'
         },
 
-        router: '/Home/inventory',
+        router: '/Home/publish',
 
         queryParams: {
-          filtter: 'unpublished'
+          filtter: 'eBay'
         },
 
         data: {
@@ -288,10 +288,10 @@ export class WidgetsBrandComponent
           '--cui-card-cap-bg': 'var(--cui-warning)'
         },
 
-        router: '/Home/inventory',
+        router: '/Home/publish',
 
         queryParams: {
-          filtter: 'unpublishedOnMarketPlace'
+          filtter: 'Marketplace'
         },
 
         data: {

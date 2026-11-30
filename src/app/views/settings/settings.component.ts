@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { BioRequiredFields, getBioRequiredFields, saveBioRequiredFields } from './bio-settings';
 
 @Component({
   selector: 'app-settings',
@@ -13,6 +14,16 @@ export class SettingsComponent implements OnInit {
   private readonly productKeyStorageKey = 'product_key_type';
   productKeyType: 'UPC' | 'SKU' = 'UPC';
 
+  // ===== حقول الـ BIO الإجبارية =====
+  bioFields: BioRequiredFields = getBioRequiredFields();
+  readonly bioFieldOptions: { key: keyof BioRequiredFields; label: string; desc: string }[] = [
+    { key: 'size', label: 'Size', desc: 'المقاس' },
+    { key: 'brand', label: 'Brand', desc: 'الماركة' },
+    { key: 'platform', label: 'Platform', desc: 'المنصة' },
+    { key: 'category', label: 'Category', desc: 'التصنيف' },
+    { key: 'itemCondition', label: 'Item Condition', desc: 'حالة المنتج' },
+  ];
+
   // رسالة الحفظ لكل قسم (المفتاح = اسم القسم)
   savedMessages: { [section: string]: string } = {};
 
@@ -24,9 +35,10 @@ export class SettingsComponent implements OnInit {
     }
   }
 
-  // حفظ إعدادات قسم المنتجات
+  // حفظ إعدادات قسم المنتجات (نوع المفتاح + حقول الـ BIO)
   saveProductSettings(): void {
     localStorage.setItem(this.productKeyStorageKey, this.productKeyType);
+    saveBioRequiredFields(this.bioFields);
     this.showSavedMessage('products');
   }
 

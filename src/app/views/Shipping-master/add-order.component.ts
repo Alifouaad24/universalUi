@@ -139,6 +139,7 @@ export class ShippingMasterAddOrderComponent implements OnInit {
       next: (customer) => {
         this.isSearching = false;
         this.searchStatus = 'found';
+        console.log(customer)
         this.customer = customer;
         this.cdr.detectChanges()
         this.resetPackageDrafts();

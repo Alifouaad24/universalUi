@@ -1,0 +1,28 @@
+<div class="card">
+  <div class="card-header">
+    Add Size
+  </div>
+  <div class="card-body">
+    <div class="mb-3">
+      <label for="sizeDescription" class="form-label">Size</label>
+      <input type="text" class="form-control" id="sizeDescription" [(ngModel)]="description"
+        placeholder="Enter size, e.g. XL or 42">
+    </div>
+
+    <div class="mb-3">
+      <label for="sizeCategory" class="form-label">Category</label>
+      <select id="sizeCategory" class="form-select" [(ngModel)]="selectedCategoryId">
+        <option [ngValue]="null" disabled>Choose category</option>
+        <option *ngFor="let one of Categories" [ngValue]="one.category_id">{{ one.name }}</option>
+      </select>
+    </div>
+
+    <button [disabled]="loading" class="btn btn-primary me-2" (click)="addSize()">
+      <span *ngIf="loading" class="spinner-border spinner-border-sm me-1"></span>
+      Add
+    </button>
+    <button class="btn btn-secondary" routerLink="/Home/sizes">Cancel</button>
+
+    <div *ngIf="message" class="mt-3 alert alert-info">{{ message }}</div>
+  </div>
+</div>

@@ -48,6 +48,29 @@
           </div>
         </div>
       </div>
+
+      <!-- حقول الـ BIO الإجبارية -->
+      <div class="setting-row bio-row">
+        <div class="setting-info">
+          <label>حقول الـ BIO الإجبارية</label>
+          <span class="setting-desc">الحقول المفعّلة إذا كانت فارغة يظهر زر BIO باللون الأحمر</span>
+        </div>
+
+        <div class="setting-control">
+          <div class="toggles">
+            @for (field of bioFieldOptions; track field.key) {
+              <label class="toggle">
+                <span class="toggle-text">
+                  <span class="option-title">{{ field.label }}</span>
+                  <small>{{ field.desc }}</small>
+                </span>
+                <input type="checkbox" [name]="'bio_' + field.key" [(ngModel)]="bioFields[field.key]" />
+                <span class="switch"></span>
+              </label>
+            }
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- تذييل القسم: زر الحفظ + رسالة النجاح -->

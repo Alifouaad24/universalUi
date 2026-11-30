@@ -96,16 +96,18 @@
 
         <!-- 3 أيقونات حالة + الكمية -->
         <div class="d-flex align-items-center gap-2 p-3 mt-auto">
-          
+
           <!-- UPC -->
           <div *ngIf="isUpc" class="d-flex flex-column align-items-center rounded-4 px-2 py-2" style="min-width: 48px;"
-            [ngClass]="type.item?.upc ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'" (click)="CopyUpc(type.item?.upc)">
+            [ngClass]="type.item?.upc ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'"
+            (click)="CopyUpc(type.item?.upc)">
             <i class="bi bi-qr-code"></i>
             <span class="fw-bold mt-1" style="font-size: 9px;">UPC</span>
           </div>
 
           <div *ngIf="!isUpc" class="d-flex flex-column align-items-center rounded-4 px-2 py-2" style="min-width: 48px;"
-            [ngClass]="type.item?.sku ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'" (click)="CopyUpc(type.item?.sku)">
+            [ngClass]="type.item?.sku ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'"
+            (click)="CopyUpc(type.item?.sku)">
             <i class="bi bi-qr-code"></i>
             <span class="fw-bold mt-1" style="font-size: 9px;">SKU</span>
           </div>
@@ -124,7 +126,7 @@
           <div class="d-flex flex-column align-items-center rounded-4 px-2 py-2 cursor-pointer" style="min-width: 48px;"
             [title]="missingFields(type).length ? 'Missing: ' + missingFields(type).join(', ') : 'Complete'" [ngClass]="missingFields(type).length === 0
               ? 'bg-success-subtle text-success'
-              : 'bg-danger-subtle text-danger border border-danger-subtle'"
+              : 'bg-danger-subtle text-danger border border-2 border-danger'"
             [style.cursor]="(type.item?.category?.name?.trim() && type.item?.itemDescription?.trim() && type.item?.itemDetails?.trim() && type.item?.basePrice != null) ? 'pointer' : 'pointer'"
             (click)="ShowEditModal(type.item!.itemId, type.inventory_id, type.item.categoryId, type.size_id, 
             type.item?.sku, type.item?.upc, type?.sitePrice, type.item.platformId, type.item.itemDescription, type.item.itemDetails,
@@ -320,15 +322,16 @@
         </select>
       </div>
       <div class="col-md-3">
+        <label class="form-label">Cost</label>
+        <input type="text" [(ngModel)]="basePrice" class="form-control mt-2"
+          [ngClass]="{ 'border border-danger border-2 rounded': PriceFOREDIT == null }" />
+      </div>
+      <div class="col-md-3">
         <label class="form-label">Price</label>
         <input type="text" [(ngModel)]="PriceFOREDIT" class="form-control mt-2"
           [ngClass]="{ 'border border-danger border-2 rounded': PriceFOREDIT == null }" />
       </div>
-      <div class="col-md-3">
-        <label class="form-label">Item Price</label>
-        <input type="text" [(ngModel)]="basePrice" class="form-control mt-2"
-          [ngClass]="{ 'border border-danger border-2 rounded': PriceFOREDIT == null }" />
-      </div>
+
     </div>
 
 
@@ -747,7 +750,7 @@
 
         <div class="col-12 col-sm-6 col-md-4" *ngIf="selectedType?.item?.basePrice !== null">
           <div class="card shadow-sm p-2">
-            <small class="text-muted">Base Price</small>
+            <small class="text-muted">Cost</small>
             <strong class="text-danger">{{ selectedType?.item?.basePrice ?? 0 }}$</strong>
           </div>
         </div>

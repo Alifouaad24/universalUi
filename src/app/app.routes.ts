@@ -80,8 +80,16 @@ export const routes: Routes = [
         loadChildren: () => import('./views/Customers/routes').then((m) => m.routes)
       },
       {
+        path: 'size',
+        loadChildren: () => import('./views/Sizes/routes').then((m) => m.routes)
+      },
+      {
         path: 'categories',
         loadChildren: () => import('./views/Categories/routes').then((m) => m.routes)
+      },
+      {
+        path: 'sizes',
+        loadChildren: () => import('./views/Sizes/routes').then((m) => m.routes)
       },
       {
         path: 'inventory',
@@ -228,7 +236,7 @@ export const routes: Routes = [
       title: 'Page 404'
     }
   },
-    {
+  {
     path: 'zmcIntegration',
     loadComponent: () => import('./zmc-customers/zmc-customers.component').then(m => m.ZmcCustomersComponent),
     data: {

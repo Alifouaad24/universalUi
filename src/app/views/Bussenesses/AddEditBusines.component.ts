@@ -1,5 +1,5 @@
 import { AsyncPipe, CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { AccordionButtonDirective, AccordionComponent, AccordionItemComponent, AccordionModule, BadgeComponent, ButtonDirective, CardBodyComponent, CardComponent, CardHeaderComponent, ColComponent, CollapseModule, FormControlDirective, ModalBodyComponent, ModalComponent, ModalContentComponent, ModalFooterComponent, ModalHeaderComponent, RowComponent, SharedModule, SpinnerModule, TableDirective } from '@coreui/angular';
 import { IconComponent } from '@coreui/icons-angular';
 import { FormBuilder, FormGroup, FormArray, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -20,7 +20,7 @@ import { logo } from '../../icons/logo';
 import { set } from 'lodash-es';
 import { AssetModel } from '../../Models/Asset';
 import Swal from 'sweetalert2';
-declare const google: any;
+import { AddressSuggestion, LocationIqService } from '../../Services/location-iq.service';
 @Component({
   templateUrl: 'AddEditBusines.component.html',
   imports: [
@@ -78,14 +78,15 @@ export class AddEditBusniessComponent implements OnInit {
 
   addressToShow: {
     countryName: string;
-    Line_1: string,
-    Line_2: string,
+    Line1: string,
+    Line2: string,
     LandMark: string,
     Statename: string | null,
     PostCode: string,
-    Us_City: string,
+    UsCity: string,
     CityNonUS: string | null,
     StateId: number | null,
+    BusinessId:  number | undefined,
     CountryId: number | null,
     AreaNonUS: string | null
   }[] = [];
@@ -139,7 +140,8 @@ export class AddEditBusniessComponent implements OnInit {
   usersBusinesses: any[] = [];
   business_Customers: any[] = [];
   constructor(private fb: FormBuilder, private http: HttpConnectService,
-    private cdr: ChangeDetectorRef, private router: Router, private route: ActivatedRoute) {
+    private cdr: ChangeDetectorRef, private router: Router, private route: ActivatedRoute,
+    private locationIq: LocationIqService) {
     this.businessForm = this.fb.group({
       Business_name: ['', Validators.required],
       CountryId: [0],
@@ -203,6 +205,8 @@ export class AddEditBusniessComponent implements OnInit {
           this.providerBusinessRelations = this.business!.providerBusinessRelations;
           this.business_Assets = this.business!.business_Assets ?? []; this.bus_Platforms = this.business!.platforms ?? []; console.log(`99999999999999999${this.bus_Platforms}`)
           this.businessCustomers = this.business!.buseness_Customers || [];
+          this.getCurrencies();
+          this.getExchangeRates();
           this.business?.businessTypes?.forEach(el => {
             this.BusinessTypesArray.push(
               this.fb.control(el.business_type_id)
@@ -302,19 +306,25 @@ export class AddEditBusniessComponent implements OnInit {
 
     const newAddress = {
       countryName: this.selectedCountry,
-      Line_1: this.Line_1,
-      Line_2: this.Line_2,
+      Line1: this.Line_1,
+      Line2: this.Line_2,
       LandMark: this.landMark,
       Statename: this.selectedStateName,
-      Us_City: this.UsCity,
+      UsCity: this.UsCity,
       PostCode: this.PostCode,
       CityNonUS: this.selectedCityNonUS,
       StateId: this.selectedStateId,
       CountryId: this.businessForm.get('CountryId')?.value ?? null,
-      AreaNonUS: this.selectedAreaNonUS
+      AreaNonUS: this.selectedAreaNonUS,
+      BusinessId: this.business?.business_id
     };
 
     this.addressToShow = [...this.addressToShow, newAddress];
+
+
+    this.http.posteData('BindBusinessWithNewAddress', newAddress).subscribe(res => {
+      console.log(res)
+    })
   }
 
 
@@ -1180,88 +1190,183 @@ export class AddEditBusniessComponent implements OnInit {
     })
   }
 
-  /////////////////
+  ///////////////// Exchange rate (one rate per business) /////////////////
 
-  ngAfterViewChecked(): void {
-    if (this.selectedCountry === 'USA' && this.addressInput?.nativeElement && !this.autocompleteInitialized) {
-      this.initAutocomplete();
-      this.autocompleteInitialized = true;
-    }
+  showExchangeRate: boolean = false;
+  Currencies: any[] = [];
+  businessExchangeRates: any[] = [];
+  editingExchangeRateId: number | null = null;
+  exSourceCurrencyId: number | null = null;
+  exTargetCurrencyId: number | null = null;
+  exRate: number | null = null;
+  savingExchangeRate = false;
+  exchangeRateMessage = '';
+
+  getCurrencies() {
+    this.http.getAllData('Currency').subscribe((res: any) => {
+      this.Currencies = res ?? [];
+      this.cdr.detectChanges();
+    }, (error) => console.error(error));
   }
 
-
-  autocompleteInitialized = false;
-  ngOnChanges() {
-    if (this.selectedCountry === 'USA') {
-      setTimeout(() => {
-        this.initAutocomplete();
-      });
-    }
+  getExchangeRates() {
+    if (!this.business?.business_id) return;
+    this.http.getAllData(`BusinessExchangeRate/${this.business.business_id}`).subscribe((res: any) => {
+      this.businessExchangeRates = res ?? [];
+      this.cdr.detectChanges();
+    }, (error) => console.error(error));
   }
-  @ViewChild('addressInput') addressInput?: ElementRef;
 
-  initAutocomplete() {
+  // Shown on the "Rate" label, e.g. "1 USD = ? JOD"
+  get exchangeRatePairLabel(): string {
+    const code = (id: number | null) => this.Currencies.find(c => c.currencyId == id)?.code ?? '';
+    const source = code(this.exSourceCurrencyId);
+    const target = code(this.exTargetCurrencyId);
+    return source && target ? `1 ${source} = ? ${target}` : '';
+  }
 
-    if (!(window as any).google?.maps?.places) {
-      console.error('Google Places API not loaded');
+  startEditExchangeRate(one: any) {
+    this.editingExchangeRateId = one.businessExchangeRateId;
+    this.exSourceCurrencyId = one.exchangrRate?.currencySourceId ?? null;
+    this.exTargetCurrencyId = one.exchangrRate?.currencyTargetId ?? null;
+    this.exRate = one.rate;
+    this.exchangeRateMessage = '';
+  }
+
+  cancelEditExchangeRate() {
+    this.editingExchangeRateId = null;
+    this.exSourceCurrencyId = null;
+    this.exTargetCurrencyId = null;
+    this.exRate = null;
+    this.exchangeRateMessage = '';
+  }
+
+  saveExchangeRate() {
+    this.exchangeRateMessage = '';
+    const rate = Number(this.exRate);
+    if (!this.exRate || isNaN(rate) || rate <= 0) {
+      this.exchangeRateMessage = 'Please enter a valid rate';
       return;
     }
 
-    if (!this.addressInput?.nativeElement) return;
-
-    const autocomplete = new google.maps.places.Autocomplete(
-      this.addressInput.nativeElement,
-      {
-        componentRestrictions: { country: 'us' }
+    const isEdit = this.editingExchangeRateId != null;
+    if (!isEdit) {
+      if (this.exSourceCurrencyId == null || this.exTargetCurrencyId == null) {
+        this.exchangeRateMessage = 'Please choose source and target currencies';
+        return;
       }
-    );
+      if (this.exSourceCurrencyId == this.exTargetCurrencyId) {
+        this.exchangeRateMessage = 'Source and target currencies must be different';
+        return;
+      }
+    }
 
-    autocomplete.addListener('place_changed', () => {
-      const place = autocomplete.getPlace();
-      this.fillAddress(place);
+    const payload = {
+      business_id: this.business?.business_id,
+      sourceCurrencyId: Number(this.exSourceCurrencyId),
+      targetCurrencyId: Number(this.exTargetCurrencyId),
+      rate
+    };
+
+    const request = isEdit
+      ? this.http.putData(`BusinessExchangeRate/${this.editingExchangeRateId}`, payload)
+      : this.http.posteData('BusinessExchangeRate', payload);
+
+    this.savingExchangeRate = true;
+    request.subscribe({
+      next: () => {
+        this.savingExchangeRate = false;
+        this.cancelEditExchangeRate();
+        this.getExchangeRates();
+      },
+      error: (err) => {
+        console.error(err);
+        this.savingExchangeRate = false;
+        // 409 = this business already has a rate (backend allows only one)
+        this.exchangeRateMessage = err?.status === 409
+          ? 'This business already has an exchange rate, you can only edit it'
+          : 'An error occurred while saving the exchange rate';
+        this.cdr.detectChanges();
+      }
     });
   }
 
-  fillAddress(place: any) {
+  ///////////////// LocationIQ address autocomplete (Line 1) /////////////////
 
-    if (!place.address_components) return;
+  addressSuggestions: AddressSuggestion[] = [];
+  searchingAddress = false;
+  private addressSearchTimer?: ReturnType<typeof setTimeout>;
+  private addressSearchSeq = 0; // used to ignore out-of-order search responses
 
-    let streetNumber = '';
-    let route = '';
+  onLine1Changed(value: string) {
+    clearTimeout(this.addressSearchTimer);
+    const query = (value ?? '').trim();
+    if (query.length < 2) {
+      this.addressSearchSeq++;
+      this.addressSuggestions = [];
+      this.searchingAddress = false;
+      return;
+    }
+    this.addressSearchTimer = setTimeout(() => this.searchAddress(query), 400);
+  }
 
-    place.address_components.forEach((c: any) => {
-
-      if (c.types.includes('street_number')) {
-        streetNumber = c.long_name;
-      }
-
-      if (c.types.includes('route')) {
-        route = c.long_name;
-      }
-
-      if (c.types.includes('locality')) {
-        this.UsCity = c.long_name;
-      }
-
-      if (c.types.includes('administrative_area_level_1')) {
-
-        const state = this.states.find(
-          s => s.name === c.short_name
-            || s.name === c.long_name
-        );
-
-        this.stateId = state?.stateId ?? null;
-      }
-
-      if (c.types.includes('postal_code')) {
-        this.PostCode = c.long_name;
-      }
-
-    });
-
-    this.Line1 = `${streetNumber} ${route}`;
-    this.Line2 = '';
+  private async searchAddress(query: string) {
+    const seq = ++this.addressSearchSeq;
+    this.searchingAddress = true;
     this.cdr.detectChanges();
+    try {
+      const data = await this.locationIq.searchAddress(query);
+      if (seq !== this.addressSearchSeq) return;
+      this.addressSuggestions = data;
+    } catch (err) {
+      if (seq !== this.addressSearchSeq) return;
+      console.error(err);
+      this.addressSuggestions = [];
+    } finally {
+      if (seq === this.addressSearchSeq) this.searchingAddress = false;
+      this.cdr.detectChanges();
+    }
+  }
+
+  async selectAddressSuggestion(item: AddressSuggestion) {
+    if (!item?.place_id) return;
+
+    clearTimeout(this.addressSearchTimer);
+    this.addressSearchSeq++; // drop any in-flight search
+    this.addressSuggestions = [];
+    this.searchingAddress = true;
+    this.cdr.detectChanges();
+
+    try {
+      const details = await this.locationIq.getPlaceDetails(item.place_id);
+      this.Line_1 = details.line1;
+      this.UsCity = details.city;
+      this.PostCode = details.postalCode;
+
+      if (details.state) {
+        const state = this.statesByCountry.find(
+          s => s.name?.toLowerCase() === details.state.toLowerCase()
+        );
+        if (state) {
+          this.selectedStateId = state.stateId;
+          this.selectedStateName = state.name;
+        }
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Failed to load address details');
+    }
+    this.searchingAddress = false;
+    this.cdr.markForCheck();
+    this.cdr.detectChanges();
+  }
+
+  hideAddressSuggestions() {
+    // small delay so a click on a suggestion registers before the list is removed
+    setTimeout(() => {
+      this.addressSuggestions = [];
+      this.cdr.detectChanges();
+    }, 200);
   }
 
 

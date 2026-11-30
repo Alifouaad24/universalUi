@@ -64,11 +64,13 @@ export class ShowCategoriesComponent implements OnInit {
   toastMessage = signal(''); 
   percentage = signal(0);
   autoHideToast = signal(true);
-
+  isAdmin = false
   constructor(private http: HttpConnectService, private cdr: ChangeDetectorRef) { }
 
   ngOnInit(): void {
     this.getAllCategories()
+    var currentBusiness = Number(localStorage.getItem('businessId'))
+    this.isAdmin = currentBusiness == 13
   }
 
 

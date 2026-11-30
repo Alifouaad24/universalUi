@@ -1,5 +1,5 @@
 <!-- add-business-type.component.html -->
-<div class="card">
+<div *ngIf="isAdmin" class="card">
   <div class="card-header">
     {{ categoryForEdit == null ? 'Add Category' : 'Edit Category' }}
   </div>
@@ -31,7 +31,6 @@
     </select>
     <br />
     <label class="form-label d-block">Linked Category</label>
-
     <select class="form-control" [(ngModel)]="selectedLinkedId">
       <option *ngFor="let one of Categories" [value]="one.category_id">{{ one.name }}
       </option>
@@ -41,6 +40,26 @@
     <br />
     <button [disabled]="loading" class="btn btn-primary" (click)="addCategory()">
       {{ categoryForEdit == null ? 'Add' : 'Edit' }}
+    </button>
+    <div *ngIf="message" class="mt-3 alert alert-info">{{ message }}</div>
+  </div>
+</div>
+
+<!-- add-business-type.component.html -->
+<div *ngIf="!isAdmin" class="card">
+  <div class="card-header">
+    Bind With Category
+  </div>
+  <div class="card-body">
+    <label class="form-label d-block">Categories</label>
+    <select class="form-control multi-select" style="height: 250px;" [(ngModel)]="selectedCategories" multiple>
+      <option *ngFor="let one of Categories" [ngValue]="one.category_id">
+        {{ one.name }}
+      </option>
+    </select>
+    <br />
+    <button [disabled]="loading" class="btn btn-primary" (click)="bindWithCategories()">
+      Bind
     </button>
     <div *ngIf="message" class="mt-3 alert alert-info">{{ message }}</div>
   </div>

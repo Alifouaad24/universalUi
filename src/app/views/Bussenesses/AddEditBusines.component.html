@@ -234,10 +234,24 @@
                     <h5 class="text-info mt-3">New Address ?</h5>
                     <div class="card-body" *ngIf="this.selectedCountry == 'USA'">
                       <c-row class="mb-3">
-                        <c-col md="6">
+                        <c-col md="6" class="position-relative">
                           <label class="form-label">Line 1</label>
-                          <input #addressInput type="text" class="form-control" [(ngModel)]="Line_1"
-                            [ngModelOptions]="{standalone: true}" placeholder="Enter Line 1..." />
+                          <div class="position-relative">
+                            <input type="text" class="form-control" [(ngModel)]="Line_1"
+                              (ngModelChange)="onLine1Changed($event)" (blur)="hideAddressSuggestions()"
+                              autocomplete="off" [ngModelOptions]="{standalone: true}"
+                              placeholder="Start typing, e.g. 12554 ..." />
+                            <span *ngIf="searchingAddress"
+                              class="spinner-border spinner-border-sm text-secondary position-absolute"
+                              style="right: 10px; top: 50%; margin-top: -0.5rem;"></span>
+                          </div>
+                          <ul *ngIf="addressSuggestions.length" class="list-group position-absolute shadow-sm"
+                            style="z-index: 1050; max-height: 220px; overflow-y: auto; left: 12px; right: 12px;">
+                            <li *ngFor="let s of addressSuggestions" class="list-group-item list-group-item-action"
+                              style="cursor: pointer; font-size: 13px;" (mousedown)="selectAddressSuggestion(s)">
+                              {{ s.description }}
+                            </li>
+                          </ul>
                         </c-col>
                         <c-col md="6">
                           <label class="form-label">Line 2</label>
@@ -312,14 +326,14 @@
                       <ul>
                         <li *ngFor="let addr of addressToShow; index as i">
                           <div *ngIf="addr.countryName == 'USA'" class="d-flex justify-content-between col-12 mb-1">
-                            {{ addr.Line_1 }} | {{ addr.Line_2 }} | {{ addr.Statename }} | {{ addr.Us_City }} | {{
+                            {{ addr.Line1 }} | {{ addr.Line2 }} | {{ addr.Statename }} | {{ addr.UsCity }} | {{
                             addr.PostCode }}
                             <button type="button" class="btn btn-sm btn-danger ms-2" (click)="removeAddress(i)">
                               <c-icon name="cil-trash"></c-icon>
                             </button>
                           </div>
                           <div *ngIf="addr.countryName != 'USA'" class="d-flex justify-content-between col-4 mb-1">
-                            {{ addr.CityNonUS }} | {{ addr.AreaNonUS }} | {{ addr.LandMark }} | {{ addr.Us_City }}
+                            {{ addr.CityNonUS }} | {{ addr.AreaNonUS }} | {{ addr.LandMark }} | {{ addr.UsCity }}
                             <button type="button" class="btn btn-sm btn-danger ms-2" (click)="removeAddress(i)">
                               <c-icon name="cil-trash"></c-icon>
                             </button>
@@ -344,34 +358,33 @@
                   <div *ngIf="servicesBusiness && servicesBusiness.length > 0" class="m-3">
                     <div class="mb-2 text-danger">Services</div>
                     <table class="table table-bordered table-hover align-middle">
-  <thead>
-    <tr>
-      <th>Service</th>
-      <th>Type</th>
-      <th class="text-center">Action</th>
-    </tr>
-  </thead>
+                      <thead>
+                        <tr>
+                          <th>Service</th>
+                          <th>Type</th>
+                          <th class="text-center">Action</th>
+                        </tr>
+                      </thead>
 
-  <tbody>
-    <tr *ngFor="let one of servicesBusiness">
-      <td>
-        {{ getServiceName(one.service_id).name }}
-      </td>
+                      <tbody>
+                        <tr *ngFor="let one of servicesBusiness">
+                          <td>
+                            {{ getServiceName(one.service_id).name }}
+                          </td>
 
-      <td>
-        {{ getServiceName(one.service_id).type }}
-      </td>
+                          <td>
+                            {{ getServiceName(one.service_id).type }}
+                          </td>
 
-      <td class="text-center">
-        <button
-          class="btn btn-sm btn-danger"
-          (click)="removeServiceFromBusiness(one.service_id!, one.business_id!)">
-          ✕
-        </button>
-      </td>
-    </tr>
-  </tbody>
-</table>
+                          <td class="text-center">
+                            <button class="btn btn-sm btn-danger"
+                              (click)="removeServiceFromBusiness(one.service_id!, one.business_id!)">
+                              ✕
+                            </button>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
                   </div>
                   <div class="card-body">
                     <!-- Description -->
@@ -623,14 +636,7 @@
               </ng-template>
             </c-accordion-item>
           </c-accordion>
-
-
-
-
           <!-- /// -->
-
-
-
           <c-accordion>
             <c-accordion-item #item="cAccordionItem" [visible]="showSystemsForm">
               <ng-template cTemplateId="accordionHeaderTemplate">
@@ -867,6 +873,92 @@
             </c-accordion-item>
           </c-accordion>
           <!-- end platforms  -->
+
+
+          <c-accordion>
+            <c-accordion-item #item="cAccordionItem" [visible]="showExchangeRate">
+              <ng-template cTemplateId="accordionHeaderTemplate">
+                <button cAccordionButton class="btn w-100 text-start fw-semibold"
+                  (click)="showExchangeRate = !showExchangeRate">
+                  <i class="fas fa-boxes me-2"></i>
+                  Exchange Rate
+                </button>
+              </ng-template>
+              <ng-template cTemplateId="accordionBodyTemplate">
+                <!-- Current exchange rate -->
+                <div class="card border-0 shadow-sm mb-4">
+                  <div class="card-header">
+                    <strong>Current Exchange Rate</strong>
+                  </div>
+                  <div class="card-body">
+                    <div *ngFor="let one of businessExchangeRates"
+                      class="d-flex justify-content-between align-items-center border rounded p-3 mb-2">
+                      <div>
+                        <div class="fw-semibold">
+                          1 {{ one.exchangrRate?.currencySource?.code }}
+                          = {{ one.rate }} {{ one.exchangrRate?.currencyTarget?.code }}
+                        </div>
+                      </div>
+                      <button type="button" class="btn btn-sm btn-primary" (click)="startEditExchangeRate(one)">
+                        <c-icon name="cil-pencil"></c-icon>
+                      </button>
+                    </div>
+                    <div *ngIf="businessExchangeRates.length === 0" class="text-center text-muted py-4">
+                      <i class="fas fa-inbox fa-2x mb-2"></i>
+                      <div>No exchange rate added yet</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Add (only when no rate exists) / Edit -->
+                <div class="card border-0 shadow-sm"
+                  *ngIf="businessExchangeRates.length === 0 || editingExchangeRateId != null">
+                  <div class="card-header bg-primary text-white">
+                    <strong>{{ editingExchangeRateId != null ? 'Edit Exchange Rate' : 'Add Exchange Rate' }}</strong>
+                  </div>
+                  <div class="card-body">
+                    <c-row class="mb-3">
+                      <c-col md="4">
+                        <label class="form-label fw-semibold">From currency</label>
+                        <select class="form-select" [ngModelOptions]="{standalone: true}"
+                          [(ngModel)]="exSourceCurrencyId" [disabled]="editingExchangeRateId != null">
+                          <option [ngValue]="null" disabled>Select currency</option>
+                          <option *ngFor="let one of Currencies" [ngValue]="one.currencyId">{{ one.code }}</option>
+                        </select>
+                      </c-col>
+                      <c-col md="4">
+                        <label class="form-label fw-semibold">To currency</label>
+                        <select class="form-select" [ngModelOptions]="{standalone: true}"
+                          [(ngModel)]="exTargetCurrencyId" [disabled]="editingExchangeRateId != null">
+                          <option [ngValue]="null" disabled>Select currency</option>
+                          <option *ngFor="let one of Currencies" [ngValue]="one.currencyId">{{ one.code }}</option>
+                        </select>
+                      </c-col>
+                      <c-col md="4">
+                        <label class="form-label fw-semibold">
+                          Rate <small class="text-muted">{{ exchangeRatePairLabel }}</small>
+                        </label>
+                        <input type="number" min="0" step="any" class="form-control" placeholder="e.g. 0.709"
+                          [(ngModel)]="exRate" [ngModelOptions]="{standalone: true}" />
+                      </c-col>
+                    </c-row>
+                    <div class="d-flex gap-2">
+                      <button type="button" class="btn btn-primary" [disabled]="savingExchangeRate"
+                        (click)="saveExchangeRate()">
+                        <span *ngIf="savingExchangeRate" class="spinner-border spinner-border-sm me-2"></span>
+                        {{ editingExchangeRateId != null ? 'Save' : 'Add' }}
+                      </button>
+                      <button *ngIf="editingExchangeRateId != null" type="button" class="btn btn-secondary"
+                        (click)="cancelEditExchangeRate()">
+                        Cancel
+                      </button>
+                    </div>
+                    <div *ngIf="exchangeRateMessage" class="mt-3 alert alert-warning">{{ exchangeRateMessage }}</div>
+                  </div>
+                </div>
+              </ng-template>
+            </c-accordion-item>
+          </c-accordion>
 
 
 

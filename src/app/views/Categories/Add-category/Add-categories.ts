@@ -29,10 +29,15 @@ export class AddEditCategoryComponent implements OnInit {
   selectedParentId?: number
   selectedLinkedId?: number
   Categories: any[] = [];
-
+  selectedCategories: number[] = [];
+  isAdmin: boolean = true
+  currentBusiness?: number
   constructor(private http: HttpConnectService, private router: Router, private route: ActivatedRoute, private cdr: ChangeDetectorRef) { }
 
   ngOnInit(): void {
+    var currentBusiness = Number(localStorage.getItem('businessId'))
+    this.currentBusiness = currentBusiness
+    this.isAdmin = currentBusiness == 13
     this.getAllCategories()
     this.getAllBusinesses()
     this.route.queryParamMap.subscribe(params => {
@@ -47,6 +52,8 @@ export class AddEditCategoryComponent implements OnInit {
       }
     })
   }
+
+
 
   getAllBusinesses() {
     this.http.getAllData('Business').subscribe(res => {
@@ -65,14 +72,14 @@ export class AddEditCategoryComponent implements OnInit {
   getAllCategories() {
     this.isLoading = true;
     const businessId = localStorage.getItem('businessId')
-    this.http.getAllData(`Category/${businessId}`).subscribe(
+    this.http.getAllData(`Category`).subscribe(
 
       (res: any) => {
         console.log(res)
         this.Categories = res
         this.isLoading = false;
 
-        if(this.categoryForEdit){
+        if (this.categoryForEdit) {
           this.selectedParentId = this.categoryForEdit.parentId
           this.selectedLinkedId = this.categoryForEdit.linkedCategoryId
         }
@@ -128,8 +135,23 @@ export class AddEditCategoryComponent implements OnInit {
         this.loading = false
       })
     }
+  }
 
+  bindWithCategories() {
+    var payload = {
+      businessId: this.currentBusiness,
+      categoryIds: this.selectedCategories
+    }
 
+    console.log(payload)
+
+    this.http.posteData('Category/BindBusinessWithCategory', payload).subscribe(res => {
+      this.router.navigate(['Home/categories'])
+      this.loading = false
+    }, (error) => {
+      console.error(error)
+      this.loading = false
+    })
 
   }
 }

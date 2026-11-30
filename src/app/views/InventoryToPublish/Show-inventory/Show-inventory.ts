@@ -127,7 +127,7 @@ export class ShowInventoryComponent implements OnInit {
   EbayTitle?: string
   lastPublishDate: string | null = null;
   selectedNewImages: { file: File; previewUrl: string }[] = [];
-isUpc = true
+  isUpc = true
   constructor(private http: HttpConnectService, private cdr: ChangeDetectorRef, private route: ActivatedRoute, private router: Router,
     private storage: StorageService) { }
 
@@ -150,6 +150,7 @@ isUpc = true
     this.http.getAllData(`ItemCondition`).subscribe((res: any) => {
       console.log(res)
       this.itemConditions = res;
+      this.cdr.detectChanges();
     })
   }
 
@@ -157,6 +158,7 @@ isUpc = true
     this.http.getAllData(`Category/${this.businessId}`).subscribe((res: any) => {
       console.log(res)
       this.Categories = res;
+      this.cdr.detectChanges();
     })
   }
 
@@ -164,6 +166,7 @@ isUpc = true
     this.http.getAllData('Size').subscribe((res: any) => {
       console.log(res)
       this.Sizes = res;
+      this.cdr.detectChanges();
     })
   }
 
@@ -211,11 +214,9 @@ isUpc = true
         this.isLoading = false;
         this.selectedFilter = 'All';
 
-        this.route.queryParams.subscribe(param => {
-          var filtter = param['filtter']
-          if (filtter)
-            this.filterDutyInventory(filtter);
-        })
+        if (this.selectedDutyFilter !== 'All') {
+          this.filterDutyInventory(this.selectedDutyFilter, false);
+        }
         this.cdr.detectChanges();
       },
       (err) => {
@@ -234,6 +235,7 @@ isUpc = true
       if (this.Platforms && this.Platforms.length > 0) {
         this.PlatformId = this.Platforms[0].platform_id;
       }
+      this.cdr.detectChanges();
     })
   }
   platformToScrape?: string
@@ -480,8 +482,23 @@ isUpc = true
   }
   selectedDutyFilter: string = 'All';
 
-  filterDutyInventory(filterValue: string) {
+  filterDutyInventory(filterValue: string, updateUrl = true) {
     this.selectedDutyFilter = filterValue;
+
+    // نحفظ الفلتر في الرابط باسم المنصة (أو نحذفه عند All) بدل مسح كل الـ params
+    if (updateUrl) {
+      const platformId = filterValue.startsWith('unpublished-')
+        ? Number(filterValue.split('-')[1])
+        : null;
+      const name = this.sellingPlatforms.find(p => p.platform_id === platformId)?.description ?? null;
+
+      this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { filtter: name },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    }
 
     if (filterValue.startsWith('unpublished-')) {
       const platformId = Number(filterValue.split('-')[1]);
@@ -495,7 +512,7 @@ isUpc = true
       };
 
       if (this.publishedMap.size) {
-        apply(); // البيانات محمّلة من قبل
+        apply();
       } else {
         this.isLoading = true;
         this.loadAllPublished(() => {
@@ -503,12 +520,11 @@ isUpc = true
           apply();
         });
       }
-    }
-    else {
-      this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
-      this.getInventory();
+      return;
     }
 
+    // All: نعرض المحمّل أصلًا بدون طلب جديد للسيرفر
+    this.inventory = this.tempInventory.filter(inv => !inv.status?.includes('Sold'));
     this.cdr.detectChanges();
   }
 
@@ -556,7 +572,9 @@ isUpc = true
     this.QuantityItem = qty || 0
     this.UPCFOREDIT = upc || '';
     this.PriceFOREDIT = price || '';
-    this.BrandToEdit = brand || '';
+    this.basePriceForEdit = this.parsePrice(price);
+    this.selectedPricePercent = null;
+    this.PriceFOREDIT = (price || '').replace(/[^0-9.]/g, '');
     this.proccessedInInv = isproccessed || false
     this.title = title || ''
     this.descriptionToEdit = description || ';'
@@ -1764,6 +1782,17 @@ isUpc = true
       next: (res: any) => {
         this.sellingPlatforms = res ?? [];
         this.loadingSellingPlatforms = false;
+
+        // نقرأ الفلتر من الرابط مرة واحدة: يقبل "eBay" أو "unpublished-5"
+        const filtter = this.route.snapshot.queryParamMap.get('filtter');
+        if (filtter) {
+          const value = filtter.startsWith('unpublished-')
+            ? filtter
+            : this.platformFilterValue(filtter);
+
+          if (value) this.filterDutyInventory(value, false);
+        }
+
         this.cdr.detectChanges();
       },
       error: () => {
@@ -1771,6 +1800,14 @@ isUpc = true
         this.cdr.detectChanges();
       }
     });
+  }
+
+  /** "eBay" → "unpublished-3" */
+  private platformFilterValue(name: string): string | null {
+    const p = this.sellingPlatforms.find(
+      x => x.description?.toLowerCase() === name.toLowerCase()
+    );
+    return p ? `unpublished-${p.platform_id}` : null;
   }
 
   publishedMap = new Map<number, Map<number, string | null>>();
@@ -1892,8 +1929,55 @@ isUpc = true
       this.inventory = this.inventory.filter(i => i.inventory_id != this.currentInventoryId)
       this.toastMessage.set('Action complated successfuly ');
       this.toastVisible.set(true);
+      this.showDecreaseModal = false
       this.cdr.detectChanges()
     });
+  }
+
+
+  pricePercents = [85, 75, 65];
+  selectedPricePercent: number | null = null;
+  basePriceForEdit: number | null = null; // السعر الأصلي قبل أي نسبة
+
+  applyPricePercent(percent: number) {
+    if (this.basePriceForEdit == null) return;
+
+    // الضغط على نفس الزر مرة ثانية يلغي النسبة ويرجع السعر الأصلي
+    if (this.selectedPricePercent === percent) {
+      this.selectedPricePercent = null;
+      this.PriceFOREDIT = this.formatPrice(this.basePriceForEdit);
+      return;
+    }
+
+    this.selectedPricePercent = percent;
+    this.PriceFOREDIT = this.formatPrice(this.basePriceForEdit * percent / 100);
+  }
+
+  /** الكتابة اليدوية تصبح السعر الأساسي الجديد وتلغي تحديد النسبة */
+  onPriceTyped(el: HTMLInputElement) {
+    let value = el.value.replace(/[^0-9.]/g, '');
+
+    // نقطة عشرية واحدة فقط
+    const dot = value.indexOf('.');
+    if (dot !== -1) {
+      value = value.slice(0, dot + 1) + value.slice(dot + 1).replace(/\./g, '');
+    }
+
+    // نمسح أي حرف غير مسموح من الحقل فورًا
+    if (el.value !== value) el.value = value;
+
+    this.PriceFOREDIT = value;
+    this.selectedPricePercent = null;
+    this.basePriceForEdit = this.parsePrice(value);
+  }
+
+  private parsePrice(value: string | null | undefined): number | null {
+    const n = parseFloat(String(value ?? '').replace(/[^0-9.]/g, ''));
+    return Number.isFinite(n) ? n : null;
+  }
+
+  private formatPrice(n: number): string {
+    return String(Math.round(n * 100) / 100);
   }
 
 
