@@ -20,7 +20,7 @@ import { logo } from '../../icons/logo';
 import { set } from 'lodash-es';
 import { AssetModel } from '../../Models/Asset';
 import Swal from 'sweetalert2';
-import { AddressSuggestion, LocationIqService } from '../../Services/location-iq.service';
+import { AddressSuggestion, GeoapifyService } from '../../Services/location-iq.service';
 @Component({
   templateUrl: 'AddEditBusines.component.html',
   imports: [
@@ -141,7 +141,7 @@ export class AddEditBusniessComponent implements OnInit {
   business_Customers: any[] = [];
   constructor(private fb: FormBuilder, private http: HttpConnectService,
     private cdr: ChangeDetectorRef, private router: Router, private route: ActivatedRoute,
-    private locationIq: LocationIqService) {
+    private locationIq: GeoapifyService) {
     this.businessForm = this.fb.group({
       Business_name: ['', Validators.required],
       CountryId: [0],
