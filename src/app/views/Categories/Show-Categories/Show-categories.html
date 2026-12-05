@@ -23,19 +23,20 @@
           <th>#</th>
           <th>Name</th>
           <th>Business</th>
-          <th>EbayCategoryId</th>
+          <th *ngIf="currentBusinessId == 27">EbayCategoryId</th>
           <th>Actions</th>
         </tr>
       </thead>
       <tbody>
         <tr *ngFor="let type of Categories; index as i">
           <td>{{ i + 1 }}</td>
-          <td>{{ type.name }}</td>
+          <td>{{ type.category.name }}</td>
           <td>{{ type.business?.business_name }}</td>
-          <td>{{ type.ebayCategoryId }}</td>
+          <td *ngIf="currentBusinessId == 27">{{ type.ebayCategoryId }}</td>
           <td>
             <ng-container *ngIf="Categories.length">
-              <button class="btn btn-sm btn-primary me-1" [routerLink]="['./add-edit-Category']" [queryParams]="{ Category: type | json}">
+              <button class="btn btn-sm btn-primary me-1" [routerLink]="['./add-edit-Category']"
+                [queryParams]="{ Category: type | json}">
                 <c-icon name="cil-pencil"></c-icon>
               </button>
               <button class="btn btn-sm btn-danger" (click)="confirmDelete(type)">

@@ -65,6 +65,7 @@ export class ShowCategoriesComponent implements OnInit {
   percentage = signal(0);
   autoHideToast = signal(true);
   isAdmin = false
+  currentBusinessId = Number(localStorage.getItem('businessId'))
   constructor(private http: HttpConnectService, private cdr: ChangeDetectorRef) { }
 
   ngOnInit(): void {

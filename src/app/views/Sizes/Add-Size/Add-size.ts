@@ -58,9 +58,12 @@ export class AddSizeComponent implements OnInit {
     });
 
     this.http.posteData(`Size?${params}`, null).subscribe(
-      () => {
+      (res) => {
         this.loading = false;
         this.router.navigate(['Home/sizes']);
+        console.log('Size added successfully');
+        console.log(`Size: ${size}, Category ID: ${this.selectedCategoryId}`);
+        console.log(res);
       },
       (error) => {
         console.error(error);

@@ -115,6 +115,7 @@ export class AddEditCategoryComponent implements OnInit {
 
       this.http.posteData('Category', payload).subscribe(res => {
         this.router.navigate(['Home/categories'])
+        console.log(res)
         this.loading = false
       }, (error) => {
         console.error(error)

@@ -146,15 +146,14 @@ export class ShowInventoryComponent implements OnInit {
     this.currentBusinessName = this.currentBusiness?.business_name ?? 'Business';
     this.route.queryParamMap.subscribe((params) => {
       const filter = params.get('filtter');
-      if(filter == 'Unprocessed'){
+      if (filter == 'Unprocessed') {
         this.getUnderProccessInventory()
         this.selectedDutyFilter = filter
-      }else{
+      } else {
         this.getInventory()
       }
-
     });
-    
+
     this.getCategories()
     this.getSizes()
     this.getPlatforms()
@@ -1908,6 +1907,7 @@ export class ShowInventoryComponent implements OnInit {
   selectPlatform(platform: any) {
     this.scrapedProduct = null;
     this.selectedPlatform = platform;
+    console.log(this.selectedPlatform)
     // Close platforms modal
     this.showPlatformsScrapsBool = false;
     // Open selected platform modal
@@ -1924,6 +1924,7 @@ export class ShowInventoryComponent implements OnInit {
 
   currentScrapedImageIndex = 0;
   showFullDescription = false;
+  htmlContent = '';
 
   startScraping(platform: string) {
     const term = this.isUpc ? encodeURIComponent((this.UpcForScrape ?? '').toString().trim()) : encodeURIComponent((this.SkuForScrape ?? '').toString().trim());
@@ -2082,7 +2083,100 @@ export class ShowInventoryComponent implements OnInit {
       });
       return;
     }
+
+    if (this.selectedPlatform?.description == 'HD Manual Scrape') {
+      const html = this.htmlContent?.trim();
+      if (!html) {
+        alert('Please paste the HTML content first');
+        return;
+      }
+
+      // تحويل نص الـ textarea لملف HTML
+      const htmlFile = new File([html], 'page.html', { type: 'text/html' });
+
+      const formData = new FormData();
+      formData.append('file', htmlFile, htmlFile.name);
+
+      this.isScraping = true;
+
+      this.http.posteData(`Scraper/HomeDepotFileHtmlAnalyse`, formData).subscribe({
+        next: (res: any) => {
+          console.log('Scraped from HTML:', res);
+
+          this.scrapedProduct = res ? this.normalizeHdFileProduct(res) : null;
+          this.showScrapDetailsBool = !!this.scrapedProduct;
+          this.isScraping = false;
+          this.htmlContent = '';
+          this.cdr.detectChanges();
+        },
+        error: (err) => {
+          console.error('Error scraping HTML:', err);
+          const message = err?.status === 400
+            ? err?.error?.message || 'Invalid or empty HTML content'
+            : err?.error?.message || 'Error scraping HTML';
+          alert(message);
+          this.isScraping = false;
+          this.cdr.detectChanges();
+        },
+      });
+      return;
+    }
   }
+
+
+  /** تحويل رد HomeDepotFileHtmlAnalyse لنفس شكل Home Depot */
+  private normalizeHdFileProduct(p: any) {
+    const clean = (v: any) => (v ?? '').toString().trim();
+
+    // الصور: حذف المكرر
+    const images: string[] = [...new Set<string>(
+      (p.images ?? []).filter((x: any) => typeof x === 'string' && x)
+    )];
+
+    // المقاسات كـ specifications حتى تشتغل getSpecNumber بـ UpdateItemDataFromScraping
+    const dims = [
+      { label: 'Product Height', detail: clean(p.height) },
+      { label: 'Product Width', detail: clean(p.width) },
+      { label: 'Product Depth', detail: clean(p.length) },
+      { label: 'Product Weight', detail: clean(p.weight) },
+    ].filter(a => a.detail);
+
+    const highlights = [
+      p.internet ? `Internet #${p.internet}` : null,
+      p.model ? `Model #${p.model}` : null,
+    ].filter(Boolean);
+
+    return {
+      ...p,
+      item_id: clean(p.internet) || null,
+      name: clean(p.title),
+      description: clean(p.desc),
+      model_number: clean(p.model) || null,
+      upc: clean(p.upc) || this.UpcForScrape || null,
+      sku: clean(p.sku) || null,
+      url: null,
+      min_order_qty: null,
+      saves_count: null,
+
+      avg_rating: null,
+      review_count: 0,
+
+      pricing: {
+        current_price: p.price != null && p.price !== '' ? Number(p.price) : null,
+      },
+
+      images,
+      brandName: clean(p.brand),
+      brandUrl: null,
+
+      highlights,
+      breadcrumbs: [],
+      specifications: dims.length ? [{ group: 'Dimensions', attributes: dims }] : [],
+      availability: null,
+    };
+  }
+
+
   private normalizeDbItem(i: any) {
     const images = (i?.itemImages ?? i?.images ?? [])
       .map((img: any) => typeof img === 'string' ? img : img?.imageUrl ?? img?.url)

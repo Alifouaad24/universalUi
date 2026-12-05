@@ -1041,54 +1041,6 @@
 
 
 
-<!-- Selected Platform Modal -->
-<c-modal [(visible)]="showScrapDetailsBool" [size]="'lg'">
-  <c-modal-header>
-    <div class="d-flex align-items-center gap-2">
-      <i class="fas fa-store text-primary"></i>
-      <span class="fw-bold">
-        {{ selectedPlatform?.description }}
-      </span>
-    </div>
-  </c-modal-header>
-  <c-modal-body>
-    <div *ngIf="selectedPlatform" class="text-center">
-      <!-- Platform Icon -->
-      <div class="mb-3">
-        <div class="bg-primary bg-opacity-10 text-primary rounded-circle
-                 d-inline-flex align-items-center justify-content-center" style="width: 80px; height: 80px;">
-          <i class="fas fa-store fs-2"></i>
-        </div>
-      </div>
-      <!-- Platform Name -->
-      <h5 class="fw-bold mb-1">
-        {{ selectedPlatform.description }}
-      </h5>
-      <p class="text-muted mb-4">
-        Platform selected successfully
-      </p>
-      <!-- Actions -->
-      <div class="row g-3">
-        <!-- Start Scraping -->
-        <div class="col-12 col-md-12">
-          <button type="button" class="btn btn-primary w-100 py-3"
-            (click)="startScraping(selectedPlatform.description)">
-            Start Scraping
-          </button>
-        </div>
-      </div>
-    </div>
-  </c-modal-body>
-  <c-modal-footer>
-    <button type="button" class="btn btn-secondary" (click)="showScrapDetailsBool = false">
-      Close
-    </button>
-    <button type="button" class="btn btn-success">
-      Save
-    </button>
-  </c-modal-footer>
-</c-modal>
-
 <!-- scraping modal indian -->
 
 <c-modal [(visible)]="showScrapDetailsBool" [size]="'xl'" [scrollable]="true">
@@ -1113,7 +1065,17 @@
       </div>
       <h5 class="fw-bold mb-1">{{ selectedPlatform?.description }}</h5>
       <p class="text-muted mb-4">Start scraping to get product information.</p>
-      <button type="button" class="btn btn-primary w-100 py-3" [disabled]="isScraping"
+
+      <!-- HTML Paste (HD Manual Scrape only) -->
+      <div *ngIf="selectedPlatform?.description === 'HD Manual Scrape'" class="mb-3 text-start">
+        <label for="htmlContent" class="form-label fw-semibold">Paste page HTML</label>
+        <textarea id="htmlContent" class="form-control font-monospace" rows="10"
+          placeholder="Paste the full page HTML here..." [(ngModel)]="htmlContent" [disabled]="isScraping"></textarea>
+        <small class="text-muted">{{ htmlContent.length | number }} characters</small>
+      </div>
+
+      <button type="button" class="btn btn-primary w-100 py-3"
+        [disabled]="isScraping || (selectedPlatform?.description === 'HD Manual Scrape' && !htmlContent.trim())"
         (click)="startScraping(selectedPlatform?.description)">
         <span *ngIf="isScraping" class="spinner-border spinner-border-sm me-2"></span>
         <i *ngIf="!isScraping" class="fas fa-cloud-download-alt me-2"></i>
@@ -1353,7 +1315,7 @@
       <!-- ========================= -->
       <!-- PRODUCT URL -->
       <!-- ========================= -->
-      <div class="mt-4">
+      <div class="mt-4" *ngIf="scrapedProduct.url">
         <a [href]="scrapedProduct.url" target="_blank" class="btn btn-outline-primary w-100">
           <i class="fas fa-external-link-alt me-2"></i>View Product on {{ selectedPlatform?.description }} </a>
       </div>
@@ -1438,3 +1400,5 @@
     <button class="btn btn-success" (click)="saveItem()">
       Save
     </button>
+  </c-modal-footer>
+</c-modal>
