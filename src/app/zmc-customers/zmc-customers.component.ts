@@ -255,7 +255,7 @@ export class ZmcCustomersComponent implements OnInit {
     ).subscribe({
 
       next: (res: any) => {
-
+        console.log('Cities response:', res);
         this.loadingCities = false;
 
         if (res.success && Array.isArray(res.data)) {
@@ -393,33 +393,33 @@ export class ZmcCustomersComponent implements OnInit {
   }
 
 
-private cell(row: any, key: number): string {
-  const v = row?.[key];
-  return v == null ? '' : String(v).trim();
-}
+  private cell(row: any, key: number): string {
+    const v = row?.[key];
+    return v == null ? '' : String(v).trim();
+  }
 
-customerCode(row: any): string {
-  return this.cell(row, 0);
-}
+  customerCode(row: any): string {
+    return this.cell(row, 0);
+  }
 
-customerName(row: any): string {
-  return this.cell(row, 1);
-}
+  customerName(row: any): string {
+    return this.cell(row, 1);
+  }
 
-/** ZMC يرجع الرقم بفاصلة في آخره: "+9647721823310," */
-customerPhone(row: any): string {
-  return this.cell(row, 6).replace(/,+$/, '');
-}
+  /** ZMC يرجع الرقم بفاصلة في آخره: "+9647721823310," */
+  customerPhone(row: any): string {
+    return this.cell(row, 6).replace(/,+$/, '');
+  }
 
-customerCity(row: any): string {
-  return this.cell(row, 11);
-}
+  customerCity(row: any): string {
+    return this.cell(row, 11);
+  }
 
-/** نتجاهل العناوين الفارغة أو المكتوبة نقاطًا فقط مثل "...." */
-customerAddress(row: any): string {
-  const address = this.cell(row, 9);
-  return /^[.\s]*$/.test(address) ? '' : address;
-}
+  /** نتجاهل العناوين الفارغة أو المكتوبة نقاطًا فقط مثل "...." */
+  customerAddress(row: any): string {
+    const address = this.cell(row, 9);
+    return /^[.\s]*$/.test(address) ? '' : address;
+  }
 
   selectedCustomerId = '';
   uploadingCustomerId = '';
@@ -458,7 +458,7 @@ customerAddress(row: any): string {
   }
 
   // التحقق مما إذا كان العميل يملك مستنداً
-  
+
 
   // فتح نافذة اختيار الملف
   selectDocument(row: any, input: HTMLInputElement): void {
@@ -540,16 +540,16 @@ customerAddress(row: any): string {
 
 
   /** المفتاح 21 في صف ZMC = عدد المستندات المرفوعة للعميل */
-private readonly documentsCountIndex = 21;
+  private readonly documentsCountIndex = 21;
 
-documentsCount(row: any): number {
-  const n = Number(row?.[this.documentsCountIndex]);
-  return Number.isFinite(n) ? n : 0;
-}
+  documentsCount(row: any): number {
+    const n = Number(row?.[this.documentsCountIndex]);
+    return Number.isFinite(n) ? n : 0;
+  }
 
-hasDocument(row: any): boolean {
-  return this.documentsCount(row) > 0;
-}
+  hasDocument(row: any): boolean {
+    return this.documentsCount(row) > 0;
+  }
 
 
 

@@ -12,7 +12,7 @@
         <label cLabel>Mobile</label>
         <div class="col-12 d-flex justify-content-between gap-1">
           <div class="col-9">
-            <input class="form-control " [(ngModel)]="customerMobile" />
+            <input dir="ltr" class="form-control" [(ngModel)]="customerMobile" />
           </div>
           <div *ngIf="selectedCountry == 'Iraq' && selectedCountry != null" class="col-3">
             <input class="form-control" [(ngModel)]="customerMobileCode" />
@@ -42,6 +42,13 @@
             {{ one.name }}
           </option>
         </select>
+      </c-col>
+
+      <c-col *ngIf="!isUpdate" md="4" class="d-flex align-items-end">
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" id="generateCode" [(ngModel)]="generateCode" />
+          <label class="form-check-label" for="generateCode">Generate Code</label>
+        </div>
       </c-col>
       <!--  -->
       <!-- <c-col *ngIf="userRole?.includes('Super Ad')" md="4">

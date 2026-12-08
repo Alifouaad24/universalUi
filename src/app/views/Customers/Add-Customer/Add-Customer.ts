@@ -71,6 +71,7 @@ export class AddEditCustomerComponent implements OnInit, AfterViewInit {
   fromOldDbArea?: string
   fromOldDbLandMark?: string
   customerMobileCode: string = '+964'
+  generateCode: boolean = false
 
   UsCity?: String | null
   Line2?: String | null
@@ -444,6 +445,7 @@ export class AddEditCustomerComponent implements OnInit, AfterViewInit {
       customerMobile: currectedPhone,
       businessesIds: bus,
       country_id: this.countryId ? Number(this.countryId) : null,
+      generateCode: this.generateCode,
       address: addressPayload
     };
 
