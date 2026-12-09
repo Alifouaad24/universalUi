@@ -73,6 +73,15 @@ export class BusinessContextService {
       'businessId',
       business.business_id
     );
+
+    // Duty business works with UPC as the product key, all others use SKU
+    const isDuty =
+      business.business_name?.trim().toLowerCase() === 'duty';
+
+    localStorage.setItem(
+      'product_key_type',
+      isDuty ? 'UPC' : 'SKU'
+    );
   }
 
   getCurrentBusiness() {
