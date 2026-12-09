@@ -1093,7 +1093,7 @@
           <span class="badge bg-success"><i class="fas fa-check me-1"></i>Scraped</span>
           <span class="text-muted small">Product found successfully</span>
         </div>
-        <nav *ngIf="scrapedProduct.breadcrumbs.length" class="small">
+        <nav *ngIf="scrapedProduct.breadcrumbs &&scrapedProduct.breadcrumbs.length" class="small">
           <ng-container *ngFor="let crumb of scrapedProduct.breadcrumbs; let last = last">
             <a [href]="crumb.url" target="_blank" class="text-decoration-none">{{ crumb.label }}</a>
             <i *ngIf="!last" class="fas fa-chevron-right mx-1 text-muted" style="font-size: 10px;"></i>

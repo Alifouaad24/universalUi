@@ -169,8 +169,9 @@ export class ShowInventoryComponent implements OnInit {
 
   getCategories() {
     this.http.getAllData(`Category/${this.businessId}`).subscribe((res: any) => {
+      console.log('Category')
       console.log(res)
-      this.Categories = res;
+      this.Categories = res.map((item: any) => (item.category));
     })
   }
 
@@ -2177,26 +2178,43 @@ export class ShowInventoryComponent implements OnInit {
   }
 
 
+
   private normalizeDbItem(i: any) {
-    const images = (i?.itemImages ?? i?.images ?? [])
-      .map((img: any) => typeof img === 'string' ? img : img?.imageUrl ?? img?.url)
+    const images = [
+      ...(Array.isArray(i?.itemImages)
+        ? i.itemImages
+        : Array.isArray(i?.images)
+          ? i.images
+          : [])
+    ]
+      .map((img: any) =>
+        typeof img === 'string'
+          ? img
+          : img?.imageUrl ?? img?.url
+      )
       .filter(Boolean) as string[];
 
+    // إضافة الصورة الرئيسية إن لم تكن موجودة
+    if (i?.imgUrl && !images.includes(i.imgUrl)) {
+      images.push(i.imgUrl);
+    }
+
     return {
-      id: i.itemId ?? i.id ?? i.sku,
-      sku: i.sku,
-      title: i.itemDescription ?? i.name ?? i.title ?? i.sku,
-      brand: i.brand ?? null,
-      price: i.price ?? i.basePrice ?? null,
+      id: i?.itemId ?? i?.id ?? i?.sku,
+      sku: i?.sku ?? null,
+      title: i?.itemDescription ?? i?.name ?? i?.title ?? i?.sku ?? '',
+      brand: i?.brand ?? null,
+      price: i?.price ?? i?.basePrice ?? null,
       originalPrice: null,
       currency: 'USD',
       images,
-      description: i.itemDetails ?? i.description ?? '',
-      category: i.category?.name ?? null,
+      description: i?.itemDetails ?? i?.description ?? '',
+      category: i?.category?.name ?? null,
       url: null,
       source: 'mex.somee.com',
     };
   }
+
   private normalizeSheinProduct(p: any) {
     const sale = p?.pricing?.sale_price;
     const retail = p?.pricing?.retail_price;

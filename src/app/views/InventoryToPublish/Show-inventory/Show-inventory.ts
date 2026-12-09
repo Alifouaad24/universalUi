@@ -157,7 +157,7 @@ export class ShowInventoryComponent implements OnInit {
   getCategories() {
     this.http.getAllData(`Category/${this.businessId}`).subscribe((res: any) => {
       console.log(res)
-      this.Categories = res;
+      this.Categories = res.map((item: any) => (item.category ));
       this.cdr.detectChanges();
     })
   }
