@@ -2059,6 +2059,34 @@ export class ShowInventoryComponent implements OnInit {
       return;
     }
 
+    if (this.selectedPlatform?.description == 'Bing') {
+      this.isScraping = true;
+
+      this.http.getAllData(`AutoScraper/SheinProductIdSearchByBing?searchTerm=${term}`).subscribe({
+        next: (res: any) => {
+          console.log('Scraped product from Bing:', res);
+
+          this.scrapedProduct = res?.goods_id ? this.normalizeSheinProduct(res) : null;
+          if (!this.scrapedProduct) {
+            alert('No product found for this SKU');
+          }
+
+          this.showScrapDetailsBool = !!this.scrapedProduct;
+          this.isScraping = false;
+          this.cdr.detectChanges();
+        },
+        error: (err) => {
+          console.error('Error scraping from Bing:', err);
+          const message = err?.error?.message || 'Error scraping from Bing';
+          const details = err?.error?.details ? '\n' + err.error.details : '';
+          alert(message + details);
+          this.isScraping = false;
+          this.cdr.detectChanges();
+        },
+      });
+      return;
+    }
+
     if (this.selectedPlatform?.description == 'mex.somee.com') {
       this.isScraping = true;
 

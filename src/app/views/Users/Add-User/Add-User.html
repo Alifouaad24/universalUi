@@ -4,10 +4,17 @@
     {{ userIdToEdit == null ? 'Add User' : 'Edit ' + userName + ' info' }}
   </div>
   <div class="card-body">
-    <div class="mb-3">
-      <label for="userName" class="form-label">User Name</label>
-      <input type="text" class="form-control" id="userName" [(ngModel)]="userName" placeholder="Enter user name">
-    </div>
+<div class="mb-3">
+  <label for="userName" class="form-label">User Name</label>
+  <select class="form-select" id="userName" [(ngModel)]="userId" [disabled]="isLoading">
+    <option [ngValue]="null" disabled>
+      {{ isLoading ? 'Loading...' : 'Select user' }}
+    </option>
+    <option *ngFor="let user of Users" [ngValue]="user.CustomerName">
+      {{ user.CustomerName }}
+    </option>
+  </select>
+</div>
     <div class="mb-3">
       <label for="Email" class="form-label">User Email</label>
       <input type="text" class="form-control" id="Email" [(ngModel)]="Email" placeholder="Enter user Email">

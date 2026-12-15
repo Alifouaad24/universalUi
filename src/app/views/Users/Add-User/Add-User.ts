@@ -8,6 +8,9 @@ import { HttpConnectService } from '../../../Services/http-connect.service';
 import { RloeModel } from '../../../Models/RloeModel';
 import { BusinessModel } from '../../../Models/Business/BusinessModel';
 import { UserModel } from '../../../Models/UserModel';
+import { CustomerModel } from '../../../Models/CustomerModel';
+import { Country } from '../../../Models/CountryModel';
+import { CustomerBusenessModel } from '../../../Models/customerBusiness';
 @Component({
   selector: 'app-buttons',
   templateUrl: './Add-User.html',
@@ -21,6 +24,7 @@ export class AddEditUserComponent implements OnInit {
   userName: string = '';
   Email: string = '';
   message: string = '';
+  BusinessId: number = 0;
   loading: boolean = false
   Roles?: RloeModel[]
   selectedRoleId: string[] = [];
@@ -31,11 +35,18 @@ export class AddEditUserComponent implements OnInit {
   loadingBusiness = true;
   userToEdit?: UserModel;
   userIdToEdit?: string;
+  Users: CustomerModel[] = [];
+  userId?: number;
+  isLoading: boolean = false;
 
   constructor(private http: HttpConnectService, private router: Router, private route: ActivatedRoute,
     private cdr: ChangeDetectorRef) { }
 
   ngOnInit(): void {
+    
+    var BusinessId = localStorage.getItem('businessId');
+    console.log(BusinessId);
+    this.BusinessId = BusinessId ? parseInt(BusinessId) : 0;
     this.route.queryParamMap.subscribe(params => {
       const userFromQuery = params.get('user');
       if (userFromQuery) {
@@ -48,6 +59,7 @@ export class AddEditUserComponent implements OnInit {
         this.selectedBusinessId = this.userToEdit!.businesses!.map(business => business.business_id);
       }
     });
+    this.getAllCustomers()
     this.getAlRless()
     this.http.getAllData('Business').subscribe(res => {
       this.loadingBusiness = true;
@@ -66,6 +78,60 @@ export class AddEditUserComponent implements OnInit {
 
     })
   }
+
+
+  getAllCustomers() {
+    this.isLoading = true;
+    this.http.getAllData(`Customers/${this.BusinessId}`).subscribe(
+
+      (res: any) => {
+        console.log(res);
+        this.Users = (res as any[]).map(
+          item =>
+            new CustomerModel({
+              GlobalCustomerId: item.globalCustomerId,
+              CustomerCode: item.customerCode,
+              CustomerName: item.customerName,
+              CustomerEmail: item.customerEmail,
+              CustomerMobile: item.customerMobile,
+              CustomerImage: item.customerImage,
+              Country_id: item.countryId,
+              Country: new Country({
+                countryId: item.country?.countryId,
+                name: item.country?.name,
+                insert_on: item.country?.insert_on,
+                insert_by: item.country?.insert_by,
+                visible: item.country?.visible,
+              }),
+
+              AddressId: item.addressId,
+
+              Address: item.address,
+
+              Buseness_Customer: (item.buseness_Customers || []).map(
+                (b: any) =>
+                  new CustomerBusenessModel({
+                    buseness_CustomerId: b.buseness_CustomerId,
+                    globalCustomerId: b.globalCustomerId,
+                    business_id: b.business_id,
+                    isOwner: b.isOwner,
+                  })
+              ),
+            })
+        );
+
+        this.isLoading = false;
+        this.cdr.detectChanges();
+      },
+      (err) => {
+        this.isLoading = false;
+        this.message = 'Error loading data';
+        this.cdr.detectChanges();
+      }
+    );
+  }
+
+
 
   getAlRless() {
     this.loadingRoles = true;
@@ -97,6 +163,7 @@ export class AddEditUserComponent implements OnInit {
       "userName": this.userName.replace(' ', '-'),
       "email": this.Email,
       "roles": this.selectedRoleId,
+      "customerId": this.userId,
       "businessIds": this.selectedBusinessId
     }
     console.log(payLoad)
