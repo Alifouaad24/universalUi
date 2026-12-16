@@ -562,12 +562,15 @@ export class ShowInventoryComponent implements OnInit {
   title: string = '';
   descriptionToEdit: string = '';
   isEditMode = false
-  ShowEditModal(itemId?: number, inventoryId?: number, categoryId?: number, sizeId?: number, sku?: string, upc?: string, price?: string, platformId?: number, title?: string, description?: string, qty?: number, brand?: string, isproccessed?: boolean, conditionId?: number) {
+  ShowEditModal(itemId?: number, inventoryId?: number, categoryId?: number, sizeId?: number,
+     sku?: string, upc?: string, price?: string, platformId?: number, title?: string,
+      description?: string, qty?: number, brand?: string, isproccessed?: boolean, conditionId?: number) {
     this.currentInventoryId = inventoryId;
     this.SizeId = sizeId || null;
     this.currentItemId = itemId
     this.CategoryId = categoryId || null;
     this.PlatformId = platformId || null;
+    this.BrandToEdit = brand || ''
     this.SKUFOREDIT = sku || '';
     this.QuantityItem = qty || 0
     this.UPCFOREDIT = upc || '';
