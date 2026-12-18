@@ -5,6 +5,8 @@ export interface BioRequiredFields {
   platform: boolean;
   category: boolean;
   itemCondition: boolean;
+  itemTitle: boolean;
+  itemDescr: boolean;
 }
 
 export const BIO_SETTINGS_STORAGE_KEY = 'bio_required_fields';
@@ -16,6 +18,8 @@ export const DEFAULT_BIO_REQUIRED_FIELDS: BioRequiredFields = {
   platform: false,
   category: true,
   itemCondition: true,
+  itemTitle: true,
+  itemDescr: true,
 };
 
 export function getBioRequiredFields(): BioRequiredFields {

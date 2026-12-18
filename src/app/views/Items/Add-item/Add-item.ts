@@ -252,7 +252,7 @@ export class AddEditItemComponent implements OnInit, AfterViewInit {
 
   getCategories() {
     this.http.getAllData(`Category/${this.businessId}`).subscribe((res: any) => {
-      this.Categories = res;
+      this.Categories = (res as any[]).map((el) => (el.category));
       this.cdr.detectChanges();
     });
   }

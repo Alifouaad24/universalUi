@@ -108,7 +108,7 @@ export class ShowplatformsComponent implements OnInit {
 
   deleteSystem(type?: PlatformModel) {
     if (!type) return;
-    this.http.deleteData(`GlobalSystem/${type.platform_id}`,).subscribe(() => {
+    this.http.deleteData(`Platform/${type.platform_id}`,).subscribe(() => {
       this.PlatformModel = this.PlatformModel.filter(t => t.platform_id !== type.platform_id);
       this.showDeleteModal = false;
       this.toastMessage.set(`${type.description} deleted successfully`);

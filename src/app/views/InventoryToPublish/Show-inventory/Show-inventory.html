@@ -92,7 +92,7 @@
             <ng-container *ngIf="inventory.length">
               <button class="btn btn-sm btn-warning me-1"
                 (click)="ShowEditModal(type.item.itemId, type.inventory_id, type.category_id, type.size_id, 
-                type.item?.sku, type.item?.upc, type?.sitePrice, type.platform_id, type.Product_name, type.product_description,
+                type.item?.sku, type.item?.upc, type?.sitePrice, type.platform_id, type.item.itemDescription, type.item.itemDetails,
                 type.qty, type.item?.carBrand?.carBrandName, type.isProccessedInInventory, type.itemCondition.itemConditionId)">
                 <c-icon name="cil-pencil"></c-icon>
               </button>

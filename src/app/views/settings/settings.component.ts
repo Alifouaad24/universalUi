@@ -22,6 +22,8 @@ export class SettingsComponent implements OnInit {
     { key: 'platform', label: 'Platform', desc: 'المنصة' },
     { key: 'category', label: 'Category', desc: 'التصنيف' },
     { key: 'itemCondition', label: 'Item Condition', desc: 'حالة المنتج' },
+    { key: 'itemTitle', label: 'Item Title', desc: 'عنوان المنتج' },
+    { key: 'itemDescr', label: 'Item Description', desc: 'وصف المنتج' },
   ];
 
   // رسالة الحفظ لكل قسم (المفتاح = اسم القسم)

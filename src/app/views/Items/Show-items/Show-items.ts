@@ -94,11 +94,7 @@ export class ShowItemsComponent implements OnInit {
 
   ngOnInit(): void {
     this.businessId = Number(localStorage.getItem('businessId'))
-
-
     this.getItems()
-
-
     this.getAllCategories()
     this.getAllBrands()
     this.getAllItemCondition()

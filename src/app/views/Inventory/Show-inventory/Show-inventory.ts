@@ -574,6 +574,48 @@ export class ShowInventoryComponent implements OnInit {
   }
   selectedDutyFilter: string = 'All';
 
+  private readonly bioLabels: Record<keyof BioRequiredFields, string> = {
+    size: 'Size',
+    brand: 'Brand',
+    platform: 'Platform',
+    category: 'Category',
+    itemCondition: 'Condition',
+    itemTitle: 'Title',
+    itemDescr: 'Description',
+  };
+
+  private isEmpty(v: any): boolean {
+    return v === null || v === undefined || v === 'null' ||
+      (typeof v === 'string' && !v.trim());
+  }
+
+  // قيمة كل حقل بنافذة التعديل
+  private editValue(field: keyof BioRequiredFields): any {
+    switch (field) {
+      case 'size': return this.SizeId;
+      case 'brand': return this.BrandToEdit;
+      case 'platform': return this.PlatformId;
+      case 'category': return this.CategoryId;
+      case 'itemCondition': return this.ItemConditionId;
+      case 'itemTitle': return this.title;
+      case 'itemDescr': return this.descriptionToEdit;
+    }
+  }
+
+  // الحقل إجباري بالإعدادات + فاضي بالنافذة؟
+  isRequiredMissing(field: keyof BioRequiredFields): boolean {
+    return this.bioRequired[field] && this.isEmpty(this.editValue(field));
+  }
+
+  // كل الحقول الإجبارية الناقصة بالنافذة
+  editMissingFields(): string[] {
+    return (Object.keys(this.bioLabels) as (keyof BioRequiredFields)[])
+      .filter(f => this.isRequiredMissing(f))
+      .map(f => this.bioLabels[f]);
+  }
+
+
+
   filterDutyInventory(filterValue: string) {
     this.selectedDutyFilter = filterValue;
     const all = [...this.tempInventory];
@@ -649,8 +691,8 @@ export class ShowInventoryComponent implements OnInit {
     const req = this.bioRequired;
     const m: string[] = [];
     // دائمًا إجبارية
-    if (!type.item?.itemDescription?.trim()) m.push('Title');
-    if (!type.item?.itemDetails?.trim() || type.item?.itemDetails?.trim() === ';') m.push('Description');
+    if (req.itemTitle && !type.item?.itemDescription?.trim()) m.push('Title');
+    if (req.itemDescr && (!type.item?.itemDetails?.trim() || type.item?.itemDetails?.trim() === ';')) m.push('Description');
     if (type.item?.basePrice == null) m.push('Item Price');
     // إجبارية فقط إذا كانت مفعّلة بالإعدادات
     if (req.category && !type.item?.categoryId) m.push('Category');
@@ -667,6 +709,7 @@ export class ShowInventoryComponent implements OnInit {
     title?: string, description?: string, qty?: number,
     brand?: string, isproccessed?: boolean,
     conditionId?: number, basePrice?: number) {
+    this.bioRequired = getBioRequiredFields();
     this.currentInventoryId = inventoryId;
     this.currentItemId = itemId
     this.SizeId = sizeId || null;
@@ -695,6 +738,13 @@ export class ShowInventoryComponent implements OnInit {
       this.toastVisible.set(true);
       return;
     }
+
+    const missing = this.editMissingFields();
+if (missing.length) {
+  this.toastMessage.set('Required fields missing: ' + missing.join(', '));
+  this.toastVisible.set(true);
+  return;
+}
 
     this.isLoading = true;
     const realPrice = this.PriceFOREDIT.trim().replace(/\$/g, '').length > 0 ? this.PriceFOREDIT.replace(/\$/g, '') + '$' : undefined;
