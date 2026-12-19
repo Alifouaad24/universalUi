@@ -175,9 +175,9 @@ export class ShowInventoryComponent implements OnInit {
     })
   }
 
+  // المفتاح الافتراضي بالإعدادات هو UPC — فقط 'SKU' يحوّله
   getProductKey(key: string | null): boolean {
-    if (key != null && key == 'UPC') return true
-    return false
+    return key !== 'SKU';
   }
 
   getSizes() {
@@ -609,9 +609,16 @@ export class ShowInventoryComponent implements OnInit {
 
   // كل الحقول الإجبارية الناقصة بالنافذة
   editMissingFields(): string[] {
-    return (Object.keys(this.bioLabels) as (keyof BioRequiredFields)[])
+    const missing = (Object.keys(this.bioLabels) as (keyof BioRequiredFields)[])
       .filter(f => this.isRequiredMissing(f))
       .map(f => this.bioLabels[f]);
+    if (this.isProductKeyMissing()) missing.push(this.isUpc ? 'UPC' : 'SKU');
+    return missing;
+  }
+
+  // مفتاح المنتج (UPC أو SKU حسب الإعدادات) فاضي بالنافذة؟
+  isProductKeyMissing(): boolean {
+    return this.isEmpty(this.isUpc ? this.UPCFOREDIT : this.SKUFOREDIT);
   }
 
 
@@ -710,6 +717,7 @@ export class ShowInventoryComponent implements OnInit {
     brand?: string, isproccessed?: boolean,
     conditionId?: number, basePrice?: number) {
     this.bioRequired = getBioRequiredFields();
+    this.isUpc = this.getProductKey(localStorage.getItem('product_key_type'));
     this.currentInventoryId = inventoryId;
     this.currentItemId = itemId
     this.SizeId = sizeId || null;

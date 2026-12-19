@@ -361,14 +361,15 @@
     <!-- SKU / UPC / Quantity -->
     <div class="d-flex col-md-12 mb-3 mt-3 gap-3">
       <div class="col-md-4">
-        <label class="form-label">SKU</label>
-        <input type="text" [(ngModel)]="SKUFOREDIT" class="form-control" />
+        <label class="form-label">SKU <span *ngIf="!isUpc" class="text-danger">*</span></label>
+        <input type="text" [(ngModel)]="SKUFOREDIT" class="form-control"
+          [class.is-invalid]="!isUpc && isProductKeyMissing()" />
       </div>
 
       <div class="col-md-4">
         <label class="form-label">UPC <span *ngIf="isUpc" class="text-danger">*</span></label>
         <input type="text" [(ngModel)]="UPCFOREDIT" class="form-control"
-          [class.is-invalid]="isUpc && !UPCFOREDIT?.trim()" />
+          [class.is-invalid]="isUpc && isProductKeyMissing()" />
       </div>
 
       <div class="col-md-3">

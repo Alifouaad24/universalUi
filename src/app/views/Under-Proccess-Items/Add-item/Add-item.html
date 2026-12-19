@@ -22,14 +22,16 @@
 
       <!-- SKU -->
       <div class="col-md-3">
-        <label class="form-label text-danger">SKU<span class="text-danger" style="font-size: 18px;">*</span></label>
-        <input type="text" class="form-control" [(ngModel)]="sku" placeholder="Enter SKU">
+        <label class="form-label" [class.text-danger]="!isUpc">SKU<span *ngIf="!isUpc" class="text-danger" style="font-size: 18px;">*</span></label>
+        <input type="text" class="form-control" [(ngModel)]="sku" placeholder="Enter SKU"
+          [class.is-invalid]="!isUpc && isKeyMissing()">
       </div>
 
       <!-- UPC -->
       <div class="col-md-3">
-        <label class="form-label text-danger">UPC<span class="text-danger" style="font-size: 18px;">*</span></label>
-        <input type="text" class="form-control" [(ngModel)]="upc" placeholder="Enter UPC">
+        <label class="form-label" [class.text-danger]="isUpc">UPC<span *ngIf="isUpc" class="text-danger" style="font-size: 18px;">*</span></label>
+        <input type="text" class="form-control" [(ngModel)]="upc" placeholder="Enter UPC"
+          [class.is-invalid]="isUpc && isKeyMissing()">
       </div>
 
       <!-- Internet Id -->

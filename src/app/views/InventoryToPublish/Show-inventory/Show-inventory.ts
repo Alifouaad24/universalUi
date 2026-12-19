@@ -1,4 +1,5 @@
 import { ChangeDetectorRef, Component, inject, OnInit, signal } from '@angular/core';
+import { BioRequiredFields, getBioRequiredFields } from '../../settings/bio-settings';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink, RouterOutlet } from '@angular/router';
 
@@ -170,9 +171,60 @@ export class ShowInventoryComponent implements OnInit {
     })
   }
 
+  // المفتاح الافتراضي بالإعدادات هو UPC — فقط 'SKU' يحوّله
   getProductKey(key: string | null): boolean {
-    if (key != null && key == 'UPC') return true
-    return false
+    return key !== 'SKU';
+  }
+
+  // الحقول الإجبارية حسب صفحة الإعدادات
+  bioRequired: BioRequiredFields = getBioRequiredFields();
+
+  private readonly bioLabels: Record<keyof BioRequiredFields, string> = {
+    size: 'Size',
+    brand: 'Brand',
+    platform: 'Platform',
+    category: 'Category',
+    itemCondition: 'Condition',
+    itemTitle: 'Title',
+    itemDescr: 'Description',
+  };
+
+  private isEmpty(v: any): boolean {
+    return v === null || v === undefined || v === 'null' ||
+      (typeof v === 'string' && !v.trim());
+  }
+
+  // قيمة كل حقل بنافذة التعديل
+  private editValue(field: keyof BioRequiredFields): any {
+    switch (field) {
+      case 'size': return this.SizeId;
+      case 'brand': return this.BrandToEdit;
+      case 'platform': return this.PlatformId;
+      case 'category': return this.CategoryId;
+      case 'itemCondition': return this.ItemConditionId;
+      case 'itemTitle': return this.title;
+      // ';' هي القيمة الافتراضية للوصف الفاضي
+      case 'itemDescr': return this.descriptionToEdit?.trim() === ';' ? '' : this.descriptionToEdit;
+    }
+  }
+
+  // الحقل إجباري بالإعدادات + فاضي بالنافذة؟
+  isRequiredMissing(field: keyof BioRequiredFields): boolean {
+    return this.bioRequired[field] && this.isEmpty(this.editValue(field));
+  }
+
+  // مفتاح المنتج (UPC أو SKU حسب الإعدادات) فاضي بالنافذة؟
+  isProductKeyMissing(): boolean {
+    return this.isEmpty(this.isUpc ? this.UPCFOREDIT : this.SKUFOREDIT);
+  }
+
+  // كل الحقول الإجبارية الناقصة بالنافذة
+  editMissingFields(): string[] {
+    const missing = (Object.keys(this.bioLabels) as (keyof BioRequiredFields)[])
+      .filter(f => this.isRequiredMissing(f))
+      .map(f => this.bioLabels[f]);
+    if (this.isProductKeyMissing()) missing.push(this.isUpc ? 'UPC' : 'SKU');
+    return missing;
   }
 
 
@@ -565,6 +617,8 @@ export class ShowInventoryComponent implements OnInit {
   ShowEditModal(itemId?: number, inventoryId?: number, categoryId?: number, sizeId?: number,
      sku?: string, upc?: string, price?: string, platformId?: number, title?: string,
       description?: string, qty?: number, brand?: string, isproccessed?: boolean, conditionId?: number) {
+    this.bioRequired = getBioRequiredFields();
+    this.isUpc = this.getProductKey(localStorage.getItem('product_key_type'));
     this.currentInventoryId = inventoryId;
     this.SizeId = sizeId || null;
     this.currentItemId = itemId
@@ -591,6 +645,13 @@ export class ShowInventoryComponent implements OnInit {
     if (!this.currentInventoryId) {
 
       this.toastMessage.set('No inventory item selected for editing.');
+      this.toastVisible.set(true);
+      return;
+    }
+
+    const missing = this.editMissingFields();
+    if (missing.length) {
+      this.toastMessage.set('Required fields missing: ' + missing.join(', '));
       this.toastVisible.set(true);
       return;
     }
@@ -1367,6 +1428,26 @@ export class ShowInventoryComponent implements OnInit {
       && inv.item?.sku?.trim() === item.sku?.trim()
       && inv.status?.includes('Published')
     );
+  }
+
+  // نافذة تأكيد الحذف
+  showDeleteModal = false;
+  itemToDelete: any = null;
+
+  askDeleteInventoryItem(inv: any) {
+    this.itemToDelete = inv;
+    this.showDeleteModal = true;
+  }
+
+  cancelDelete() {
+    this.showDeleteModal = false;
+    this.itemToDelete = null;
+  }
+
+  confirmDelete() {
+    const id = this.itemToDelete?.inventory_id;
+    this.cancelDelete();
+    this.DeleteInventoryItem(id);
   }
 
   DeleteInventoryItem(inventoryId?: number) {

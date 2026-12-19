@@ -51,6 +51,8 @@ export class AddEditItemComponent implements OnInit, AfterViewInit {
   Length: number | null = null;
 
   isEditMode: boolean = false;
+  // مفتاح المنتج من الإعدادات: UPC (افتراضي) أو SKU
+  isUpc: boolean = localStorage.getItem('product_key_type') !== 'SKU';
   editingItemId: number | null = null;
   existingImages: any[] = [];
   deletedExistingImageIds: number[] = [];
@@ -330,6 +332,12 @@ export class AddEditItemComponent implements OnInit, AfterViewInit {
       return;
     }
 
+    if (this.isKeyMissing()) {
+      this.message = `Please enter ${this.isUpc ? 'UPC' : 'SKU'}`;
+      this.loading = false;
+      return;
+    }
+
     const formData = new FormData();
     formData.append('ItemDescription', this.ItemDescription);
     formData.append('ItemDetails', this.ItemDetails || '');
@@ -369,6 +377,11 @@ export class AddEditItemComponent implements OnInit, AfterViewInit {
         this.loading = false;
       },
     });
+  }
+
+  // الحقل المفتاح (UPC أو SKU) فاضي؟
+  isKeyMissing(): boolean {
+    return !(this.isUpc ? this.upc : this.sku)?.trim();
   }
 
   private resetForm() {
