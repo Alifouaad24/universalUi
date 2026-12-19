@@ -160,7 +160,7 @@ export class AddEditUserComponent implements OnInit {
 
 
     const payLoad = {
-      "userName": this.userName.replace(' ', '-'),
+      "userName": this.userName?.replace(' ', '-'),
       "email": this.Email,
       "roles": this.selectedRoleId,
       "customerId": this.userId,

@@ -10,7 +10,7 @@
     <option [ngValue]="null" disabled>
       {{ isLoading ? 'Loading...' : 'Select user' }}
     </option>
-    <option *ngFor="let user of Users" [ngValue]="user.CustomerName">
+    <option *ngFor="let user of Users" [ngValue]="user.GlobalCustomerId">
       {{ user.CustomerName }}
     </option>
   </select>
