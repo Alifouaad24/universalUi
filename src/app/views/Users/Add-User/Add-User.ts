@@ -21,7 +21,7 @@ import { CustomerBusenessModel } from '../../../Models/customerBusiness';
   ]
 })
 export class AddEditUserComponent implements OnInit {
-  userName: string = '';
+  userName: string = ' ';
   Email: string = '';
   message: string = '';
   BusinessId: number = 0;

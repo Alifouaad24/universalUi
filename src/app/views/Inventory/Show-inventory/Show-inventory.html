@@ -129,11 +129,20 @@
               : 'bg-danger-subtle text-danger border border-2 border-danger'"
             [style.cursor]="(type.item?.category?.name?.trim() && type.item?.itemDescription?.trim() && type.item?.itemDetails?.trim() && type.item?.basePrice != null) ? 'pointer' : 'pointer'"
             (click)="ShowEditModal(type.item!.itemId, type.inventory_id, type.item.categoryId, type.size_id, 
-            type.item?.sku, type.item?.upc, type?.sitePrice, type.item.platformId, type.item.itemDescription, type.item.itemDetails,
+            type.item?.sku, type.item?.upc, type.item.platformId, type.item.itemDescription, type.item.itemDetails,
             type.qty, type.item?.carBrand?.carBrandName, type.isProccessedInInventory, type.itemConditionId, type?.item.basePrice)">
             <i class="bi bi-fingerprint"></i>
             <span class="fw-bold mt-1" style="font-size: 9px;">BIO</span>
           </div>
+
+          <!-- Price : يعرض سعر كل منصة -->
+          <button type="button" class="border-0 d-flex flex-column align-items-center rounded-4 px-2 py-2"
+            style="min-width: 48px;" title="Platform prices"
+            [ngClass]="type.inventoryPlatformTarrifs?.length ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'"
+            (click)="openPlatformPrices(type)">
+            <i class="bi bi-currency-dollar"></i>
+            <span class="fw-bold mt-1" style="font-size: 9px;">PRICE</span>
+          </button>
 
 
           <!-- QTY -->
@@ -340,7 +349,9 @@
 
       <div class="col-md-3">
         <label class="form-label">Price</label>
-        <input type="text" [(ngModel)]="PriceFOREDIT" class="form-control mt-2" />
+        <button type="button" class="btn btn-outline-primary w-100 mt-2" (click)="openPriceModal()">
+          Platform prices
+        </button>
       </div>
     </div>
 
@@ -448,6 +459,46 @@
 
 
 <!-- gggggggggggggggggggggggggggggggggggggggggggggggggggggg -->
+
+<app-platform-prices-modal [(visible)]="showPlatformPrices" [inventory]="pricesInventory"
+  [tariffs]="platformTariffs"></app-platform-prices-modal>
+
+<!-- Price per platform -->
+<c-modal [visible]="showPriceModal" (visibleChange)="onPriceModalVisibleChange($event)">
+  <c-modal-header>Platform Prices</c-modal-header>
+  <c-modal-body>
+    <div class="mb-3">
+      <label class="form-label" for="priceTariff">Platform</label>
+      <select id="priceTariff" class="form-select" [(ngModel)]="priceTariffId"
+        (ngModelChange)="onPriceTariffChange()" [disabled]="loadingTariffs || savingPrice">
+        <option [ngValue]="null">{{ loadingTariffs ? 'Loading...' : 'Select Platform' }}</option>
+        <option *ngFor="let t of platformTariffs" [ngValue]="t.taarefId">{{ tariffLabel(t) }}</option>
+      </select>
+      <small class="text-muted" *ngIf="!loadingTariffs && !platformTariffs.length">
+        No platforms with a tariff were found for this business.
+      </small>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label" for="platformPrice">Price</label>
+      <input id="platformPrice" type="number" min="0" step="0.01" class="form-control" [(ngModel)]="platformPrice"
+        [disabled]="priceTariffId == null || savingPrice" />
+    </div>
+
+    <ul class="list-group" *ngIf="pricedTariffs().length">
+      <li class="list-group-item d-flex justify-content-between" *ngFor="let t of pricedTariffs()">
+        <span>{{ tariffLabel(t) }}</span>
+        <strong>{{ savedPlatformPrices[t.taarefId] }}</strong>
+      </li>
+    </ul>
+  </c-modal-body>
+  <c-modal-footer>
+    <button type="button" class="btn btn-secondary" (click)="closePriceModal()">Back</button>
+    <button type="button" class="btn btn-primary" [disabled]="!canSavePrice()" (click)="savePlatformPrice()">
+      {{ savingPrice ? 'Saving...' : 'Save' }}
+    </button>
+  </c-modal-footer>
+</c-modal>
 
 <!-- image Modal -->
 <c-modal [(visible)]="modalVisible" size="lg" alignment="center">

@@ -512,7 +512,7 @@ export class AddEditTariffComponent implements OnInit {
     const tariffPayload = {
 
       PlatformId: this.tariff.platform_id,
-
+      businessId: this.businessId,
       TariffType: this.tariff.tariffType,
 
       IsActive: this.tariff.isActive
@@ -595,8 +595,8 @@ export class AddEditTariffComponent implements OnInit {
       detailPayload
     ).subscribe({
 
-      next: () => {
-
+      next: (res) => {
+        console.log('Detail saved:', res);
         this.loading = false;
 
         this.router.navigate(['/Home/shipping-taaref']);

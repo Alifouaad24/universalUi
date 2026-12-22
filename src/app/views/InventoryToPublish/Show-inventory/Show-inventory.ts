@@ -44,6 +44,8 @@ import { ImageCroppedEvent, ImageCropperComponent } from 'ngx-image-cropper';
 import { AppConstants } from '../../../shared/constant';
 import { StorageService } from '../../../core/Services/StorageService';
 import { BusinessModel } from '../../../Models/Business/BusinessModel';
+import { PlatformPricesModalComponent } from '../../../shared/platform-prices/platform-prices-modal.component';
+import { priceForPlatform } from '../../../shared/platform-prices/platform-prices';
 import { catchError, forkJoin, map, of } from 'rxjs';
 
 @Component({
@@ -63,7 +65,7 @@ import { catchError, forkJoin, map, of } from 'rxjs';
     ToastComponent,
     ToastHeaderComponent,
 
-    ToastBodyComponent]
+    ToastBodyComponent, PlatformPricesModalComponent]
 })
 export class ShowInventoryComponent implements OnInit {
 
@@ -145,6 +147,7 @@ export class ShowInventoryComponent implements OnInit {
     this.getPlatforms()
     this.getSellingPlatforms()   // ← جديد
     this.getItemConditions()
+    this.loadPlatformTariffs()
   }
 
   getItemConditions() {
@@ -245,6 +248,7 @@ export class ShowInventoryComponent implements OnInit {
           size: item.size,
           sku: item.sku,
           sitePrice: item.sitePrice,
+          inventoryPlatformTarrifs: item.inventoryPlatformTarrifs ?? [],
           ebayOfferID: item.ebayOfferID,
           qty: item.qtyPublished,
           publishedQty: item.qtyInInventory,
@@ -1126,7 +1130,7 @@ export class ShowInventoryComponent implements OnInit {
         return imageUrls;
       })(),
 
-      'price': Number(product.sitePrice.replace('$', '').trim()) ?? product.item?.basePrice,
+      'price': this.publishPrice(product),
       'currency': "USD",
       'fulfillmentPolicyId': '373826822023',
       'paymentPolicyId': '373648989023',
@@ -1173,6 +1177,13 @@ export class ShowInventoryComponent implements OnInit {
 
 
   PublishByEbay(product: any) {
+    // ما ننشر بدون سعر لمنصة eBay
+    if (!((this.publishPrice(product) ?? 0) > 0)) {
+      this.toastMessage.set('Please set an eBay price for this product before publishing.');
+      this.toastVisible.set(true);
+      this.cdr.detectChanges();
+      return;
+    }
 
     if (product.ebayOfferID && product.status?.trim()?.includes('Auto Published')) {
       this.rePublishByEbay(product)
@@ -1221,7 +1232,7 @@ export class ShowInventoryComponent implements OnInit {
 
           return imageUrls;
         })(),
-        'price': Number(product.sitePrice.replace('$', '').trim()) ?? product.item?.basePrice,
+        'price': this.publishPrice(product),
         'currency': "USD",
         'fulfillmentPolicyId': '373826822023',
         'paymentPolicyId': '373648989023',
@@ -1299,7 +1310,7 @@ export class ShowInventoryComponent implements OnInit {
       'quantity': Number(product.qty),
       'condition': product.itemCondition?.description ?? 'NEW',
       'imageUrls': this.selectedImagesToEbay.map(img => img.imageUrl),
-      'price': Number(product.sitePrice.replace('$', '').trim()) ?? product.item?.basePrice,
+      'price': this.publishPrice(product),
       'currency': "USD",
       'fulfillmentPolicyId': '373826822023',
       'paymentPolicyId': '373648989023',
@@ -1947,11 +1958,45 @@ export class ShowInventoryComponent implements OnInit {
     });
   }
 
+  // ===================== أسعار المنصات =====================
+  platformTariffs: any[] = [];
+  publishPlatformId: number | null = null; // المنصة المفتوحة بنافذة النشر
+
+  loadPlatformTariffs() {
+    this.http.getAllData<any[]>(`ShippingTaaref/GetAllTaarefs/${this.businessId}`).subscribe({
+      next: (res) => {
+        this.platformTariffs = Array.isArray(res) ? res : [];
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        console.error(err);
+        this.toastMessage.set('Error loading platform prices.');
+        this.toastVisible.set(true);
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  /** سعر المنتج على المنصة المختارة للنشر */
+  publishPrice(inv?: InventoryModel): number | null {
+    return priceForPlatform(inv?.inventoryPlatformTarrifs, this.platformTariffs, this.publishPlatformId);
+  }
+
+  // نافذة عرض أسعار المنصات
+  showPlatformPrices = false;
+  pricesInventory: InventoryModel | null = null;
+
+  openPlatformPrices(inv: InventoryModel) {
+    this.pricesInventory = inv;
+    this.showPlatformPrices = true;
+  }
+
   /** يغلق نافذة الاختيار ويفتح نافذة المنصة المناسبة */
   choosePlatform(platform: { platform_id: number; description: string }) {
     const inv = this.pickerInventory;
     if (!inv) return;
 
+    this.publishPlatformId = platform.platform_id;
     this.lastPublishDate = this.publishedMap.get(inv.inventory_id!)?.get(platform.platform_id) ?? null;
     this.showPlatformPicker = false;
 

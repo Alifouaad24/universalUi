@@ -1,4 +1,5 @@
 import { PlatformModel } from './PlatformModel';
+import { InventoryPlatformTarrif } from '../shared/platform-prices/platform-prices';
 
 export class InventoryModel {
     inventory_id?: number;
@@ -13,6 +14,7 @@ export class InventoryModel {
     folderImages?: number;
     notFound?: boolean;
     sitePrice?: string;
+    inventoryPlatformTarrifs?: InventoryPlatformTarrif[];
     size?: any;
     platform_id?: number
     category?: any

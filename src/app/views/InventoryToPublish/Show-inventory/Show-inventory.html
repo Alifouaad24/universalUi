@@ -114,7 +114,13 @@
                 </span>
               </td>
               <td class="text-danger fw-semibold">{{ type?.item.basePrice }}{{ type?.item.basePrice ? '$' : '' }}</td>
-              <td class="text-success fw-semibold">{{ type?.sitePrice }}</td>
+              <td>
+                <button type="button" class="btn btn-sm text-nowrap"
+                  [ngClass]="type.inventoryPlatformTarrifs?.length ? 'btn-outline-success' : 'btn-outline-danger'"
+                  (click)="openPlatformPrices(type)">
+                  Prices ({{ type.inventoryPlatformTarrifs?.length ?? 0 }})
+                </button>
+              </td>
               <td>
                 <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis px-3">{{ type.qty }}</span>
               </td>
@@ -796,10 +802,10 @@
           </div>
         </div>
 
-        <div class="col-12 col-sm-6 col-md-4" *ngIf="selectedType?.sitePrice !== null">
-          <div class="card shadow-sm p-2">
-            <small class="text-muted">Sale Price</small>
-            <strong class="text-success">{{ selectedType?.sitePrice }}</strong>
+        <div class="col-12 col-sm-6 col-md-4">
+          <div class="card shadow-sm p-2" [ngClass]="{ 'border-danger': !publishPrice(selectedType) }">
+            <small class="text-muted">eBay Price</small>
+            <strong class="text-success">{{ publishPrice(selectedType) != null ? publishPrice(selectedType) + '$' : '-' }}</strong>
           </div>
         </div>
 
@@ -1082,10 +1088,10 @@
                 </div>
               </div>
 
-              <div class="col-12 col-sm-6 col-md-4" *ngIf="inv.sitePrice">
-                <div class="card shadow-sm p-2">
-                  <small class="text-muted">Sale Price</small>
-                  <strong class="text-success">{{ inv.sitePrice }}</strong>
+              <div class="col-12 col-sm-6 col-md-4">
+                <div class="card shadow-sm p-2" [ngClass]="{ 'border-danger': !publishPrice(inv) }">
+                  <small class="text-muted">Marketplace Price</small>
+                  <strong class="text-success">{{ publishPrice(inv) != null ? publishPrice(inv) + '$' : '-' }}</strong>
                 </div>
               </div>
 
@@ -1214,6 +1220,9 @@
   </c-modal-footer>
 </c-modal>
 
+
+<app-platform-prices-modal [(visible)]="showPlatformPrices" [inventory]="pricesInventory"
+  [tariffs]="platformTariffs"></app-platform-prices-modal>
 
 <!-- ================= Platform Picker ================= -->
 <c-modal [(visible)]="showPlatformPicker" alignment="center">

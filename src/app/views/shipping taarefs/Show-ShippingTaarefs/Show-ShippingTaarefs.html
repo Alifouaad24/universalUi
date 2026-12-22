@@ -60,28 +60,29 @@
               <thead class="table-light">
                 <tr>
                   <th>#</th>
-                  <th>Type</th>
-                  <th>Service / Product</th>
+                  <th>Platform</th>
+                  <!-- <th>Service / Product</th>
                   <th>Shipping List</th>
                   <th>Currency</th>
                   <th>Unit</th>
                   <th>Price</th>
-                  <th>Status</th>
+                  <th>Status</th> -->
                 </tr>
               </thead>
               <tbody>
-                <tr *ngFor="let detail of tariff.details; let j = index">
+                <tr *ngFor="let detail of tariffs; let j = index">
                   <td>{{ j + 1 }}</td>
                   <td>
-                    <span class="badge" [ngClass]="
+                    <!-- <span class="badge" [ngClass]="
                         getDetailType(detail) === 'Service'
                           ? 'bg-info'
                           : 'bg-primary'
                       ">
                       {{ getDetailType(detail) }}
-                    </span>
+                    </span> -->
+                    {{ detail.platform?.description || '-' }}
                   </td>
-                  <td>
+                  <!-- <td>
                     {{ getDetailName(detail) }}
                   </td>
                   <td>
@@ -100,7 +101,7 @@
                     <span class="badge" [ngClass]="detail.isActive ? 'bg-success' : 'bg-danger'">
                       {{ detail.isActive ? 'Active' : 'Inactive' }}
                     </span>
-                  </td>
+                  </td> -->
                 </tr>
               </tbody>
             </table>

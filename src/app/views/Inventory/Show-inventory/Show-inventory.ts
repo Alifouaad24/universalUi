@@ -44,6 +44,7 @@ import { ImageCroppedEvent, ImageCropperComponent } from 'ngx-image-cropper';
 import { AppConstants } from '../../../shared/constant';
 import { StorageService } from '../../../core/Services/StorageService';
 import { BusinessModel } from '../../../Models/Business/BusinessModel';
+import { PlatformPricesModalComponent } from '../../../shared/platform-prices/platform-prices-modal.component';
 
 @Component({
   selector: 'app-button-groups',
@@ -62,7 +63,7 @@ import { BusinessModel } from '../../../Models/Business/BusinessModel';
     ToastComponent,
     ToastHeaderComponent,
 
-    ToastBodyComponent]
+    ToastBodyComponent, PlatformPricesModalComponent]
 })
 export class ShowInventoryComponent implements OnInit {
 
@@ -158,6 +159,7 @@ export class ShowInventoryComponent implements OnInit {
     this.getSizes()
     this.getPlatforms()
     this.getItemConditions()
+    this.loadPlatformTariffs()
   }
 
   getItemConditions() {
@@ -203,6 +205,7 @@ export class ShowInventoryComponent implements OnInit {
           size: item.size,
           sku: item.sku,
           sitePrice: item.sitePrice,
+          inventoryPlatformTarrifs: item.inventoryPlatformTarrifs ?? [],
           ebayOfferID: item.ebayOfferID,
           qty: item.qtyPublished,
           publishedQty: item.qtyInInventory,
@@ -249,6 +252,7 @@ export class ShowInventoryComponent implements OnInit {
           sku: item.sku,
 
           sitePrice: item.sitePrice,
+          inventoryPlatformTarrifs: item.inventoryPlatformTarrifs ?? [],
           ebayOfferID: item.ebayOfferID,
           qty: item.qtyPublished,
           publishedQty: item.qtyInInventory,
@@ -290,6 +294,7 @@ export class ShowInventoryComponent implements OnInit {
           size: item.size,
           sku: item.sku,
           sitePrice: item.sitePrice,
+          inventoryPlatformTarrifs: item.inventoryPlatformTarrifs ?? [],
           ebayOfferID: item.ebayOfferID,
           qty: item.qtyPublished,
           publishedQty: item.qtyInInventory,
@@ -686,7 +691,6 @@ export class ShowInventoryComponent implements OnInit {
     );
   }
 
-  PriceFOREDIT: string = '';
   title: string = '';
   descriptionToEdit: string = '';
   currentItemId?: number
@@ -712,7 +716,7 @@ export class ShowInventoryComponent implements OnInit {
 
   ShowEditModal(itemId?: number, inventoryId?: number, categoryId?: number,
     sizeId?: number, sku?: string,
-    upc?: string, price?: string, platformId?: number,
+    upc?: string, platformId?: number,
     title?: string, description?: string, qty?: number,
     brand?: string, isproccessed?: boolean,
     conditionId?: number, basePrice?: number) {
@@ -727,7 +731,10 @@ export class ShowInventoryComponent implements OnInit {
     this.basePrice = basePrice || 0
     this.QuantityItem = qty || 0
     this.UPCFOREDIT = upc || '';
-    this.PriceFOREDIT = price || '';
+    this.savedPlatformPrices = {};
+    for (const p of this.inventory.find(inv => inv.inventory_id === inventoryId)?.inventoryPlatformTarrifs ?? []) {
+      if (p.taarefId != null && p.price != null) this.savedPlatformPrices[p.taarefId] = p.price;
+    }
     this.ItemConditionId = conditionId || null;
     this.BrandToEdit = brand || null;
     this.proccessedInInv = isproccessed || false
@@ -755,7 +762,6 @@ if (missing.length) {
 }
 
     this.isLoading = true;
-    const realPrice = this.PriceFOREDIT.trim().replace(/\$/g, '').length > 0 ? this.PriceFOREDIT.replace(/\$/g, '') + '$' : undefined;
     const payload = {
       categoryId: this.CategoryId != null ? Number(this.CategoryId) : null,
       sizeId: this.SizeId,
@@ -765,7 +771,7 @@ if (missing.length) {
       itemConditionId: this.ItemConditionId != null ? Number(this.ItemConditionId) : null,
       title: this.title,
       itemPrice: this.basePrice,
-      warehousePrice: Number(this.PriceFOREDIT.replace('$', '')),
+      warehousePrice: null, // السعر صار لكل منصة (AddPriceTarrif)
       Description: this.descriptionToEdit,
       qty: Number(this.QuantityItem),
       details: this.title,
@@ -794,6 +800,125 @@ if (missing.length) {
       }
     );
   }
+  ///// Price per platform /////
+  showPriceModal = false;
+  platformTariffs: any[] = [];
+  loadingTariffs = false;
+  savingPrice = false;
+  priceTariffId: number | null = null;
+  platformPrice: number | null = null;
+  // أسعار المنتج المفتوح بنافذة التعديل (taarefId -> price)
+  savedPlatformPrices: Record<number, number> = {};
+
+  // نافذة السعر تحل محل نافذة التعديل ثم ترجع لها عند الإغلاق
+  openPriceModal() {
+    this.priceTariffId = null;
+    this.platformPrice = null;
+    this.showEditModal = false;
+    this.showPriceModal = true;
+    this.loadPlatformTariffs();
+  }
+
+  onPriceModalVisibleChange(visible: boolean) {
+    if (visible || !this.showPriceModal) return;
+    setTimeout(() => this.closePriceModal());
+  }
+
+  closePriceModal() {
+    if (!this.showPriceModal) return;
+    this.showPriceModal = false;
+    this.showEditModal = true;
+    this.cdr.detectChanges();
+  }
+
+  private loadPlatformTariffs() {
+    this.loadingTariffs = true;
+    this.http.getAllData<any[]>(`ShippingTaaref/GetAllTaarefs/${this.businessId}`).subscribe({
+      next: (res) => {
+        console.log('Platform tariffs:', res);
+        this.platformTariffs = (Array.isArray(res) ? res : []).filter(t => t.platform);
+        this.loadingTariffs = false;
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        console.error(err);
+        this.loadingTariffs = false;
+        this.showToast('Error loading platforms.');
+      }
+    });
+  }
+
+  // اسم المنصة، مع وصف التعرفة إذا كان للمنصة أكثر من تعرفة
+  tariffLabel(tariff: any): string {
+    const name = tariff.platform.description;
+    const shared = this.platformTariffs.filter(t => t.platform.platform_id === tariff.platform.platform_id).length > 1;
+    return shared ? `${name} - ${tariff.description || '#' + tariff.taarefId}` : name;
+  }
+
+  onPriceTariffChange() {
+    this.platformPrice = this.priceTariffId == null ? null : this.savedPlatformPrices[this.priceTariffId] ?? null;
+  }
+
+  pricedTariffs(): any[] {
+    return this.platformTariffs.filter(t => this.savedPlatformPrices[t.taarefId] != null);
+  }
+
+  canSavePrice(): boolean {
+    return !this.savingPrice && this.priceTariffId != null && this.platformPrice != null && this.platformPrice >= 0;
+  }
+
+  savePlatformPrice() {
+    if (!this.canSavePrice()) return;
+
+    const inventoryId = this.currentInventoryId;
+    const taarefId = this.priceTariffId!;
+    const price = Number(this.platformPrice);
+    this.savingPrice = true;
+
+    this.http.posteData('Inventory/AddPriceTarrif', {
+      inventory_id: inventoryId,
+      taarefId,
+      price
+    }).subscribe({
+      next: (res: any) => {
+        this.savingPrice = false;
+        if (inventoryId === this.currentInventoryId) this.savedPlatformPrices[taarefId] = price;
+        this.updateLocalPrice(inventoryId, taarefId, price, res?.inventoryPlatformTarrifId);
+        this.showToast('Platform price saved.');
+      },
+      error: (err) => {
+        console.error(err);
+        this.savingPrice = false;
+        this.showToast('Error saving platform price.');
+      }
+    });
+  }
+
+  // نحدّث المنتج بالقائمة حتى يظهر السعر الجديد بدون إعادة تحميل
+  private updateLocalPrice(inventoryId: number | undefined, taarefId: number, price: number, id?: number) {
+    const inv = this.inventory.find(i => i.inventory_id === inventoryId);
+    if (!inv) return;
+    inv.inventoryPlatformTarrifs = [
+      ...(inv.inventoryPlatformTarrifs ?? []).filter(p => p.taarefId !== taarefId),
+      { inventoryPlatformTarrifId: id, taarefId, price }
+    ];
+  }
+
+  // نافذة عرض أسعار المنصات
+  showPlatformPrices = false;
+  pricesInventory: InventoryModel | null = null;
+
+  openPlatformPrices(inv: InventoryModel) {
+    this.pricesInventory = inv;
+    this.showPlatformPrices = true;
+  }
+
+  private showToast(message: string) {
+    this.toastMessage.set(message);
+    this.toastVisible.set(true);
+    this.cdr.detectChanges();
+  }
+
   imagesForCurrentAlbum: string = '';
   editingImage: any = null;
   savingEditedImage = false;
@@ -1274,6 +1399,11 @@ if (missing.length) {
 
 
   PublishByEbay(product: any) {
+    // السعر القديم صار ممكن يكون null بعد التعديل
+    if (!(Number((product.sitePrice ?? '').replace('$', '').trim()) > 0)) {
+      this.showToast('This product has no price to publish on eBay.');
+      return;
+    }
 
     if (product.ebayOfferID && product.status?.trim()?.includes('Auto Published')) {
       this.rePublishByEbay(product)
