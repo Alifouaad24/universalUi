@@ -8,6 +8,7 @@ import { SettingsComponent } from './views/settings/settings.component';
 import { BasketPricingComponent } from './views/angular-order-flow/order-flow/pages/basket-pricing/basket-pricing.component';
 import { CreateOrderComponent } from './views/angular-order-flow/order-flow/pages/create-order/create-order.component';
 import { OrderReviewComponent } from './views/angular-order-flow/order-flow/pages/order-review/order-review.component';
+import { FinancialHomeComponent } from './views/Financial/Financial-Home/Financial-Home';
 
 export const routes: Routes = [
   {
@@ -26,6 +27,10 @@ export const routes: Routes = [
       title: 'Home'
     },
     children: [
+      {
+        path: 'finencial',
+        component: FinancialHomeComponent
+      },
       {
         path: 'dashboard',
         loadChildren: () => import('./views/dashboard/routes').then((m) => m.routes)
@@ -58,6 +63,10 @@ export const routes: Routes = [
       {
         path: 'finantial-items',
         loadChildren: () => import('./views/Finantials/routes').then((m) => m.routes)
+      },
+      {
+        path: 'financial',
+        loadChildren: () => import('./views/Financial/routes').then((m) => m.routes)
       },
       {
         path: 'logistic',

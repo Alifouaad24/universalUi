@@ -1,0 +1,39 @@
+<div class="card">
+  <div class="card-header">{{ id != null ? 'Edit' : 'Add' }} clause</div>
+  <div class="card-body">
+    @if (loading()) {
+      <div class="text-center py-5">
+        <div class="spinner-border text-primary" role="status">
+          <span class="visually-hidden">Loading...</span>
+        </div>
+      </div>
+    } @else {
+      <form (ngSubmit)="save()">
+        <div class="mb-3">
+          <label for="description" class="form-label">Description *</label>
+          <input type="text" class="form-control" id="description" name="description" [(ngModel)]="description"
+            placeholder="Enter clause description">
+        </div>
+        <div class="mb-3">
+          <label for="service" class="form-label">Service</label>
+          <select class="form-select" id="service" name="service" [(ngModel)]="serviceId">
+            <option [ngValue]="null">No service</option>
+            @if (serviceMissing()) {
+              <option [ngValue]="serviceId()">#{{ serviceId() }}</option>
+            }
+            @for (service of services(); track service.service_id) {
+              <option [ngValue]="service.service_id">{{ service.description }}</option>
+            }
+          </select>
+        </div>
+
+        @if (message()) {
+          <div class="alert alert-danger">{{ message() }}</div>
+        }
+
+        <button type="submit" class="btn btn-primary me-2" [disabled]="saving() || loadFailed()">Save</button>
+        <a class="btn btn-secondary" routerLink="/Home/financial/clauses">Cancel</a>
+      </form>
+    }
+  </div>
+</div>

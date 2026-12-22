@@ -1,0 +1,76 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <a class="btn btn-outline-secondary" routerLink="/Home/financial/box">Financial box</a>
+  <a class="btn btn-primary" routerLink="/Home/financial/clauses/add">Add clause</a>
+</div>
+
+<div class="card">
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span>Financial clauses</span>
+    <select class="form-select w-auto" aria-label="Filter by service" [(ngModel)]="serviceId"
+      (ngModelChange)="getClauses()">
+      <option [ngValue]="null">All services</option>
+      @for (service of services(); track service.service_id) {
+        <option [ngValue]="service.service_id">{{ service.description }}</option>
+      }
+    </select>
+  </div>
+  <div class="card-body">
+    @if (loading()) {
+      <div class="text-center py-5">
+        <div class="spinner-border text-primary" role="status">
+          <span class="visually-hidden">Loading...</span>
+        </div>
+      </div>
+    } @else if (message()) {
+      <div class="alert alert-danger mb-0">{{ message() }}</div>
+    } @else if (clauses().length === 0) {
+      <p class="text-center text-body-secondary py-4 mb-0">No clauses found.</p>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Description</th>
+              <th>Service</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (clause of clauses(); track clause.financialClauseId) {
+              <tr>
+                <td>{{ $index + 1 }}</td>
+                <td>{{ clause.description }}</td>
+                <td>{{ serviceName(clause.service_id) }}</td>
+                <td class="text-nowrap">
+                  <a class="btn btn-sm btn-primary me-1" aria-label="Edit clause"
+                    [routerLink]="['/Home/financial/clauses/edit', clause.financialClauseId]">
+                    <c-icon name="cil-pencil"></c-icon>
+                  </a>
+                  <button type="button" class="btn btn-sm btn-danger" aria-label="Delete clause"
+                    (click)="confirmDelete(clause)">
+                    <c-icon name="cil-trash"></c-icon>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>
+
+<c-modal [visible]="showDeleteModal()" (visibleChange)="showDeleteModal.set($event)" size="sm">
+  <c-modal-header>Confirm delete</c-modal-header>
+  <c-modal-body>
+    Are you sure you want to delete "{{ selected()?.description }}"?
+    @if (deleteError()) {
+      <div class="alert alert-danger mt-3 mb-0">{{ deleteError() }}</div>
+    }
+  </c-modal-body>
+  <c-modal-footer>
+    <button type="button" class="btn btn-secondary" (click)="showDeleteModal.set(false)">Cancel</button>
+    <button type="button" class="btn btn-danger" [disabled]="deleting()" (click)="deleteClause()">Delete</button>
+  </c-modal-footer>
+</c-modal>

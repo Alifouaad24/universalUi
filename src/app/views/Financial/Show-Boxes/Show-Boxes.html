@@ -1,0 +1,137 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <a class="btn btn-outline-secondary" routerLink="/Home/financial/clauses">Clauses</a>
+  <a class="btn btn-primary" routerLink="/Home/financial/box/add">Add entry</a>
+</div>
+
+<div class="card mb-3">
+  <div class="card-body">
+    <form class="row g-3 align-items-end" (ngSubmit)="getBoxes()">
+      <div class="col-12 col-md-3">
+        <label for="orderFilter" class="form-label">Order ID</label>
+        <input type="number" class="form-control" id="orderFilter" name="orderFilter" min="1" step="1"
+          [(ngModel)]="globalOrderId">
+      </div>
+      <div class="col-6 col-md-3">
+        <label for="from" class="form-label">From</label>
+        <input type="date" class="form-control" id="from" name="from" [(ngModel)]="from">
+      </div>
+      <div class="col-6 col-md-3">
+        <label for="to" class="form-label">To</label>
+        <input type="date" class="form-control" id="to" name="to" [(ngModel)]="to">
+      </div>
+      <div class="col-12 col-md-3">
+        <button type="submit" class="btn btn-primary me-2">Filter</button>
+        <button type="button" class="btn btn-secondary" (click)="resetFilters()">Reset</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+@if (summaries().length > 0) {
+  <div class="row g-3 mb-3">
+    @for (row of summaries(); track row.currencyId) {
+      <div class="col-12 col-md-6 col-xl-4">
+        <div class="card h-100">
+          <div class="card-header fw-semibold">{{ currencyCode(row.currencyId) }}</div>
+          <div class="card-body d-flex justify-content-between">
+            <div>
+              <div class="small text-body-secondary">Cost</div>
+              <div class="fw-semibold">{{ row.cost | number:'1.2-2' }}</div>
+            </div>
+            <div>
+              <div class="small text-body-secondary">Sale</div>
+              <div class="fw-semibold">{{ row.sale | number:'1.2-2' }}</div>
+            </div>
+            <div>
+              <div class="small text-body-secondary">Net</div>
+              <div class="fw-semibold" [class.text-success]="row.sale >= row.cost"
+                [class.text-danger]="row.sale < row.cost">{{ row.sale - row.cost | number:'1.2-2' }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+}
+
+<div class="card">
+  <div class="card-header">Financial box</div>
+  <div class="card-body">
+    @if (loading()) {
+      <div class="text-center py-5">
+        <div class="spinner-border text-primary" role="status">
+          <span class="visually-hidden">Loading...</span>
+        </div>
+      </div>
+    } @else if (message()) {
+      <div class="alert alert-danger mb-0">{{ message() }}</div>
+    } @else if (entries().length === 0) {
+      <p class="text-center text-body-secondary py-4 mb-0">No entries found.</p>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Clause</th>
+              <th>Type</th>
+              <th>Order</th>
+              <th class="text-end">Quantity</th>
+              <th class="text-end">Amount</th>
+              <th>Details</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (entry of entries(); track entry.financialBoxId) {
+              <tr>
+                <td class="text-nowrap">{{ entry.createdAt | date:'yyyy-MM-dd HH:mm' }}</td>
+                <td>{{ entry.clause || '—' }}</td>
+                <td>
+                  @if (entry.transactionType === TransactionType.Sale) {
+                    <span class="badge text-bg-success">Sale</span>
+                  } @else {
+                    <span class="badge text-bg-danger">Cost</span>
+                  }
+                </td>
+                <td>{{ entry.globalOrderId ?? '—' }}</td>
+                <td class="text-end">{{ entry.quantity ?? '—' }}</td>
+                <td class="text-end text-nowrap">
+                  {{ entry.amount | number:'1.2-2' }} {{ currencyCode(entry.currencyId) }}
+                </td>
+                <td>{{ entry.details || '—' }}</td>
+                <td class="text-nowrap">
+                  <a class="btn btn-sm btn-primary me-1" aria-label="Edit entry"
+                    [routerLink]="['/Home/financial/box/edit', entry.financialBoxId]">
+                    <c-icon name="cil-pencil"></c-icon>
+                  </a>
+                  <button type="button" class="btn btn-sm btn-danger" aria-label="Delete entry"
+                    (click)="confirmDelete(entry)">
+                    <c-icon name="cil-trash"></c-icon>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>
+
+<c-modal [visible]="showDeleteModal()" (visibleChange)="showDeleteModal.set($event)" size="sm">
+  <c-modal-header>Confirm delete</c-modal-header>
+  <c-modal-body>
+    @if (selected(); as entry) {
+      Are you sure you want to delete this entry
+      ({{ entry.clause || '—' }}, {{ entry.amount | number:'1.2-2' }} {{ currencyCode(entry.currencyId) }})?
+    }
+    @if (deleteError()) {
+      <div class="alert alert-danger mt-3 mb-0">{{ deleteError() }}</div>
+    }
+  </c-modal-body>
+  <c-modal-footer>
+    <button type="button" class="btn btn-secondary" (click)="showDeleteModal.set(false)">Cancel</button>
+    <button type="button" class="btn btn-danger" [disabled]="deleting()" (click)="deleteBox()">Delete</button>
+  </c-modal-footer>
+</c-modal>
