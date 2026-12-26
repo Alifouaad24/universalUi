@@ -231,7 +231,7 @@ export class AddEditFeatureComponent implements OnInit {
             console.log(res)
             const options: AssignOption[] = (res as any[]).map(s => ({
               id: s.id ?? s.Id,           // ← يضل string، ما بنحوله لـ number
-              name: s.userName ?? s.UserName,
+              name: s?.customerName ?? s.UserName,
             }));
             onResult(options);
             onLoading(false);
