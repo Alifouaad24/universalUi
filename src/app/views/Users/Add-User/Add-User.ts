@@ -55,6 +55,7 @@ export class AddEditUserComponent implements OnInit {
         this.userIdToEdit = this.userToEdit!.id;
         this.userName = this.userToEdit!.userName;
         this.Email = this.userToEdit!.email;
+        this.userId = this.userToEdit!.customerId;
         this.selectedRoleId = this.userToEdit!.roles!.map(role => role);
         this.selectedBusinessId = this.userToEdit!.businesses!.map(business => business.business_id);
       }

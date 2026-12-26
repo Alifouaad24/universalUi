@@ -1,4 +1,167 @@
+<c-row>
+  <c-col xs="12">
+    <c-card class="mb-4">
 
+      <c-card-header>
+        <strong>Add New Tariff</strong>
+      </c-card-header>
+
+      <c-card-body>
+        <form (ngSubmit)="saveTariff()" #tariffForm="ngForm">
+
+          <h5 class="mb-3">Tariff Information</h5>
+
+          <c-row>
+
+            <c-col md="12" class="mb-3">
+              <label class="form-label" for="description">
+                Description <span class="text-danger">*</span>
+              </label>
+              <input id="description" name="description" class="form-control" placeholder="Enter Description"
+                [(ngModel)]="tariff.description" required>
+            </c-col>
+
+            <c-col md="6" class="mb-3">
+              <label class="form-label" for="platformId">
+                Platform <span class="text-danger">*</span>
+              </label>
+              <select id="platformId" name="platformId" class="form-select" [(ngModel)]="tariff.platformId" required>
+                <option [ngValue]="null" disabled>Select Platform</option>
+                @for (platform of platforms; track platform.platform_id) {
+                  <option [ngValue]="platform.platform_id">{{ platform.description }}</option>
+                }
+              </select>
+            </c-col>
+
+            <c-col md="6" class="mb-3">
+              <label class="form-label" for="tariffType">
+                Tariff Type <span class="text-danger">*</span>
+              </label>
+              <select id="tariffType" name="tariffType" class="form-select" [(ngModel)]="tariff.tariffType" required>
+                <option [ngValue]="null" disabled>Select Tariff Type</option>
+                <option [ngValue]="tariffTypes.service">Service</option>
+                <option [ngValue]="tariffTypes.product">Product</option>
+              </select>
+            </c-col>
+
+            @if (isServiceTariff) {
+              <c-col md="6" class="mb-3">
+                <label class="form-label" for="serviceId">
+                  Service <span class="text-danger">*</span>
+                </label>
+                <select id="serviceId" name="serviceId" class="form-select" [(ngModel)]="tariff.serviceId" required>
+                  <option [ngValue]="null" disabled>Select Service</option>
+                  @for (service of services; track service.service_id) {
+                    <option [ngValue]="service.service_id">{{ service.description }}</option>
+                  }
+                </select>
+              </c-col>
+            }
+
+            <c-col md="6" class="mb-3">
+              <label class="form-label" for="customerSearch">
+                Customer <span class="text-muted">(optional)</span>
+              </label>
+              <div class="position-relative">
+                <div class="input-group">
+                  <input id="customerSearch" name="customerSearch" class="form-control" autocomplete="off"
+                    placeholder="Search by name or mobile (min 3 characters)"
+                    [(ngModel)]="customerSearch" (ngModelChange)="onCustomerSearch($event)">
+                  @if (customerLoading) {
+                    <span class="input-group-text">
+                      <span class="spinner-border spinner-border-sm"></span>
+                    </span>
+                  }
+                  @if (customerSearch) {
+                    <button type="button" class="btn btn-outline-secondary" (click)="clearCustomer()">Clear</button>
+                  }
+                </div>
+
+                @if (customerOptions.length) {
+                  <div class="list-group position-absolute w-100 shadow overflow-auto z-3" style="max-height: 220px">
+                    @for (option of customerOptions; track $index) {
+                      <button type="button" class="list-group-item list-group-item-action"
+                        (click)="selectCustomer(option)">
+                        {{ option.customerName }}
+                        <small class="text-muted ms-2">{{ option.customerMobile }}</small>
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+
+              @if (selectedCustomer) {
+                <small class="text-success">
+                  Selected: {{ selectedCustomer.customerName }} {{ selectedCustomer.customerMobile }}
+                </small>
+              } @else if (customerMessage) {
+                <small class="text-danger">{{ customerMessage }}</small>
+              }
+            </c-col>
+
+          </c-row>
+
+          <hr class="my-4">
+
+          <h5 class="mb-3">Pricing</h5>
+
+          <c-row>
+
+            <c-col md="6" class="mb-3">
+              <label class="form-label" for="tarrif">
+                Tariff <span class="text-danger">*</span>
+              </label>
+              <input id="tarrif" name="tarrif" type="number" class="form-control" min="0" step="any"
+                placeholder="Enter Tariff" [(ngModel)]="tariff.tarrif" required>
+            </c-col>
+
+            <c-col md="6" class="mb-3">
+              <label class="form-label" for="currencyId">
+                Currency <span class="text-danger">*</span>
+              </label>
+              <select id="currencyId" name="currencyId" class="form-select" [(ngModel)]="tariff.currencyId" required>
+                <option [ngValue]="null" disabled>Select Currency</option>
+                @for (currency of currencies; track currency.currencyId) {
+                  <option [ngValue]="currency.currencyId">{{ currency.code }}</option>
+                }
+              </select>
+            </c-col>
+
+            <c-col md="12" class="mb-3">
+              <div class="form-check form-switch">
+                <input id="isActive" name="isActive" type="checkbox" class="form-check-input"
+                  [(ngModel)]="tariff.isActive">
+                <label class="form-check-label" for="isActive">Active</label>
+              </div>
+            </c-col>
+
+          </c-row>
+
+          @if (message) {
+            <div class="alert alert-danger mt-3" role="alert">{{ message }}</div>
+          }
+
+          <div class="d-flex justify-content-end gap-2 mt-4">
+            <button type="button" class="btn btn-secondary" routerLink="/Home/shipping-taaref" [disabled]="saving">
+              Cancel
+            </button>
+            <button type="submit" class="btn btn-primary"
+              [disabled]="saving || customerLoading || tariffForm.invalid">
+              @if (saving) {
+                <span class="spinner-border spinner-border-sm me-1"></span>
+              }
+              Save Tariff
+            </button>
+          </div>
+
+        </form>
+      </c-card-body>
+
+    </c-card>
+  </c-col>
+</c-row>
+
+<!-- ==================== OLD DESIGN (TariffDetails based) ====================
 <c-row>
   <c-col xs="12">
     <c-card class="mb-4">
@@ -13,12 +176,27 @@
 
         <form (ngSubmit)="saveTariff()" #tariffForm="ngForm">
 
-          <!-- Main Tariff Information -->
+          [ Main Tariff Information ]
           <h5 class="mb-3">Tariff Information</h5>
 
           <c-row>
 
-            <!-- Platform -->
+            [ Platform ]
+            <c-col md="6" class="mb-3">
+              <label class="form-label">
+                Description <span class="text-danger">*</span>
+              </label>
+
+              <input
+                class="form-control"
+                name="description"
+                [(ngModel)]="tariff.description"
+                required />
+     
+            </c-col>
+
+
+            [ Platform ]
             <c-col md="6" class="mb-3">
               <label class="form-label">
                 Platform <span class="text-danger">*</span>
@@ -43,7 +221,7 @@
               </select>
             </c-col>
 
-            <!-- Tariff Type -->
+            [ Tariff Type ]
             <c-col md="6" class="mb-3">
               <label class="form-label">
                 Tariff Type <span class="text-danger">*</span>
@@ -71,7 +249,7 @@
               </select>
             </c-col>
 
-            <!-- Active -->
+            [ Active ]
             <c-col md="12" class="mb-3">
               <div class="form-check form-switch">
 
@@ -95,12 +273,12 @@
 
           <hr class="my-4">
 
-          <!-- Single Tariff Detail -->
+          [ Single Tariff Detail ]
           <h5 class="mb-3">Tariff Detail</h5>
 
           <c-row>
 
-            <!-- Service -->
+            [ Service ]
             <c-col
               md="6"
               class="mb-3"
@@ -130,37 +308,37 @@
 
             </c-col>
 
-            <!-- Shipping List -->
-            <c-col
-              md="6"
-              class="mb-3"
-              *ngIf="isServiceTariff">
+              [ Shipping List
+              <c-col
+                md="6"
+                class="mb-3"
+                *ngIf="isServiceTariff">
 
-              <label class="form-label">
-                Shipping List <span class="text-danger">*</span>
-              </label>
+                <label class="form-label">
+                  Shipping List <span class="text-danger">*</span>
+                </label>
 
-              <select
-                class="form-select"
-                name="shippingListId"
-                [(ngModel)]="detail.shippingListId"
-                [required]="isServiceTariff">
+                <select
+                  class="form-select"
+                  name="shippingListId"
+                  [(ngModel)]="detail.shippingListId"
+                  [required]="isServiceTariff">
 
-                <option [ngValue]="null" disabled>
-                  Select Shipping List
-                </option>
+                  <option [ngValue]="null" disabled>
+                    Select Shipping List
+                  </option>
 
-                <option
-                  *ngFor="let shipping of shippingLists"
-                  [ngValue]="shipping.shippingListId ?? shipping.id">
-                  {{ shipping.nackname }}
-                </option>
+                  <option
+                    *ngFor="let shipping of shippingLists"
+                    [ngValue]="shipping.shippingListId ?? shipping.id">
+                    {{ shipping.nackname }}
+                  </option>
 
-              </select>
+                </select>
 
-            </c-col>
+              </c-col> ]
 
-            <!-- Currency -->
+            [ Currency ]
             <c-col md="6" class="mb-3">
 
               <label class="form-label">
@@ -187,7 +365,7 @@
 
             </c-col>
 
-            <!-- Unit -->
+            [ Unit ]
             <c-col md="6" class="mb-3">
 
               <label class="form-label">
@@ -214,7 +392,7 @@
 
             </c-col>
 
-            <!-- Price -->
+            [ Price ]
             <c-col md="6" class="mb-3">
 
               <label class="form-label">
@@ -233,7 +411,7 @@
 
             </c-col>
 
-            <!-- Detail Active -->
+            [ Detail Active ]
             <c-col md="6" class="mb-3">
 
               <label class="form-label d-block">
@@ -261,14 +439,14 @@
 
           </c-row>
 
-          <!-- Error Message -->
+          [ Error Message ]
           <div
             *ngIf="message"
             class="alert alert-danger mt-3">
             {{ message }}
           </div>
 
-          <!-- Buttons -->
+          [ Buttons ]
           <div class="d-flex justify-content-end gap-2 mt-4">
 
             <button
@@ -302,3 +480,4 @@
     </c-card>
   </c-col>
 </c-row>
+-->

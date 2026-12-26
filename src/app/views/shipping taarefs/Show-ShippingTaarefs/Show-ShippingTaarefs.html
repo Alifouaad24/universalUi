@@ -1,3 +1,80 @@
+<div class="card mb-4">
+
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div>
+      <strong>Tariffs</strong>
+      @if (tariffs.length) {
+        <span class="badge bg-secondary ms-2">{{ filteredTariffs.length }}</span>
+      }
+    </div>
+    <button type="button" class="btn btn-primary" routerLink="./add">Add Tariff</button>
+  </div>
+
+  <div class="card-body">
+
+    @if (isLoading) {
+      <div class="d-flex justify-content-center align-items-center" style="height: 150px">
+        <div class="spinner-border text-primary" role="status">
+          <span class="visually-hidden">Loading...</span>
+        </div>
+      </div>
+    } @else if (message) {
+      <div class="alert alert-danger d-flex justify-content-between align-items-center mb-0" role="alert">
+        {{ message }}
+        <button type="button" class="btn btn-sm btn-outline-danger" (click)="getAllTariffs()">Try again</button>
+      </div>
+    } @else if (!tariffs.length) {
+      <div class="alert alert-info text-center mb-0">No tariffs found.</div>
+    } @else {
+
+      <input type="search" class="form-control mb-3" name="searchTerm" aria-label="Search tariffs"
+        placeholder="Search by description, platform, service..." [(ngModel)]="searchTerm">
+
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Description</th>
+              <th>Platform</th>
+              <th>Type</th>
+              <th>Service</th>
+              <th>Customer</th>
+              <th class="text-end">Tariff</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (tariff of filteredTariffs; track tariff.taarefId) {
+              <tr>
+                <td class="text-muted">{{ tariff.taarefId }}</td>
+                <td class="fw-semibold">{{ tariff.description || '-' }}</td>
+                <td>{{ tariff.platform?.description || '-' }}</td>
+                <td>
+                  <span class="badge" [ngClass]="tariff.tariffType === 1 ? 'bg-info' : 'bg-primary'">
+                    {{ typeName(tariff) }}
+                  </span>
+                </td>
+                <td>{{ tariff.service?.description || '-' }}</td>
+                <td>{{ customerName(tariff) }}</td>
+                <td class="text-end text-nowrap">
+                  {{ tariff.tarrif == null ? '-' : (tariff.tarrif | number: '1.0-3') }}
+                  <small class="text-muted">{{ tariff.currency?.code }}</small>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7" class="text-center text-muted py-4">No tariffs match your search.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+  </div>
+</div>
+
+<!-- ==================== OLD DESIGN (TariffDetails based) ====================
 <div class="m-2 p-2 d-flex justify-content-between align-items-center">
   <h4 class="mb-0">Tariffs</h4>
   <button class="btn btn-primary" routerLink="./add">
@@ -10,28 +87,28 @@
     <strong>Tariffs List</strong>
   </div>
   <div class="card-body">
-    <!-- Loading -->
+    [ Loading ]
     <div *ngIf="isLoading" class="d-flex justify-content-center align-items-center" style="height: 150px;">
       <div class="spinner-border text-primary" role="status">
         <span class="visually-hidden">Loading...</span>
       </div>
     </div>
-    <!-- Error -->
+    [ Error ]
     <div *ngIf="!isLoading && message" class="alert alert-danger">
       {{ message }}
     </div>
 
-    <!-- Empty -->
+    [ Empty ]
     <div *ngIf="!isLoading && !message && tariffs.length === 0" class="alert alert-info text-center">
       No tariffs found.
     </div>
 
-    <!-- Tariffs -->
+    [ Tariffs ]
     <div *ngIf="!isLoading && tariffs.length > 0">
 
       <div class="card mb-4" *ngFor="let tariff of tariffs; let i = index">
 
-        <!-- Tariff Header -->
+        [ Tariff Header ]
         <div class="card-header d-flex justify-content-between align-items-center">
           <div>
             <strong>Tariff #{{ tariff.taarefId }}</strong>
@@ -47,7 +124,7 @@
           </span>
         </div>
 
-        <!-- Tariff Details -->
+        [ Tariff Details ]
         <div class="card-body">
 
           <div *ngIf="!tariff.details || tariff.details.length === 0" class="alert alert-warning mb-0">
@@ -61,28 +138,28 @@
                 <tr>
                   <th>#</th>
                   <th>Platform</th>
-                  <!-- <th>Service / Product</th>
+                  [ <th>Service / Product</th>
                   <th>Shipping List</th>
                   <th>Currency</th>
                   <th>Unit</th>
                   <th>Price</th>
-                  <th>Status</th> -->
+                  <th>Status</th> ]
                 </tr>
               </thead>
               <tbody>
                 <tr *ngFor="let detail of tariffs; let j = index">
                   <td>{{ j + 1 }}</td>
                   <td>
-                    <!-- <span class="badge" [ngClass]="
+                    [ <span class="badge" [ngClass]="
                         getDetailType(detail) === 'Service'
                           ? 'bg-info'
                           : 'bg-primary'
                       ">
                       {{ getDetailType(detail) }}
-                    </span> -->
+                    </span> ]
                     {{ detail.platform?.description || '-' }}
                   </td>
-                  <!-- <td>
+                  [ <td>
                     {{ getDetailName(detail) }}
                   </td>
                   <td>
@@ -101,7 +178,7 @@
                     <span class="badge" [ngClass]="detail.isActive ? 'bg-success' : 'bg-danger'">
                       {{ detail.isActive ? 'Active' : 'Inactive' }}
                     </span>
-                  </td> -->
+                  </td> ]
                 </tr>
               </tbody>
             </table>
@@ -111,3 +188,4 @@
     </div>
   </div>
 </div>
+-->

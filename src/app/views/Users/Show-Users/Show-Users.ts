@@ -98,6 +98,7 @@ busId?: number
           userName: item.customerName,
           email: item.email,
           userPassword: item.userPassword,
+          customerId: item.globalCustomerId,
           roles: item.roles,
           businesses: item.businesses,
         }));

@@ -7,6 +7,8 @@ export class UserModel {
     email: string = ''
     userPassword: string = ''
     roles?: any[]
+    customerId?: number
+    
     businesses?: BusinessModel[]
 
     constructor(init?: Partial<UserModel>) {
